@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const Fastify=createRequire(new URL('../apps/server/package.json',import.meta.url))('fastify');
+import {chromium,expect} from '@playwright/test';
+import {chromePath} from './runtime.mjs';
+import {isolatedRbacDatabase} from './rbac-harness.js';
+import {exec,Fault} from '../apps/server/src/core.js';
+import {registerSupport} from '../apps/server/src/modules/support/index.js';
+import {resourceGateway} from '../apps/server/src/resource-gateway.js';
+const {ctx,db,cleanup}=await isolatedRbacDatabase();
+const app=Fastify();
+app.setErrorHandler((e,_req,reply)=>reply.code(e instanceof Fault?e.status:500).send({message:e.message}));
+app.addHook('onRequest',async req=>{req.site={id:String(req.headers['x-site']||'1'),agentId:'1',domain:'qa.local',appId:'qa',config:{},brandName:'QA',logoUrl:'',version:1};});
+let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
+try{
+ await exec(db,"INSERT INTO agent(id,name) VALUES(1,'QA')");
+ for(const id of [1,2])await exec(db,"INSERT INTO site(id,agent_id,domain,appid,brand_name,logo_url,config,published_config) VALUES(?,1,?,?,'QA','','{}','{}')",[id,`qa${id}.local`,`qa${id}`]);
+ const store=resourceGateway(ctx).forResource('agreements');
+ const kinds=['user','privacy','payment','member'];
+ const values=(kind:string,local=false)=>({site_id:local?'1':null,title:`${local?'站点A':'全站'}-${kind}`,kind,content:`${local?'站点A':'全站'}正文-${kind}`,operator:'QA',status:'active'});
+ for(const [i,kind]of kinds.entries())await store.command({action:'create',resource:'agreements',target:String(100+i),values:values(kind),adminId:'1'});
+ await registerSupport(app,ctx);
+ const get=async(path:string,site='1')=>app.inject({method:'GET',url:'/api/v1/'+path,headers:{'x-site':site}});
+ const list=async(site='1')=>{const r=await get('agreements',site);assert.equal(r.statusCode,200);return r.json().items as {id:string;kind:string;title:string}[];};
+ for(const [i,kind]of kinds.entries()){
+  const localId=String(200+i),globalId=String(100+i);
+  await store.command({action:'create',resource:'agreements',target:localId,values:values(kind,true),adminId:'1'});
+  const a=await list(),b=await list('2');assert.equal(a.length,4);assert.equal(b.length,4);assert.equal(a.find(r=>r.kind===kind)?.id,localId);assert.equal(b.find(r=>r.kind===kind)?.id,globalId);
+  assert.equal((await get('agreements/'+globalId)).statusCode,404);assert.equal((await get('agreements/'+localId,'2')).statusCode,404);assert.equal((await get('agreements/'+localId)).json().content,`站点A正文-${kind}`);
+  await assert.rejects(store.command({action:'create',resource:'agreements',target:String(300+i),values:values(kind,true),adminId:'1'}),/已有协议/);
+  await store.command({action:'archive',resource:'agreements',target:localId,values:{},version:1,adminId:'1'});
+  assert.equal((await list()).find(r=>r.kind===kind)?.id,globalId);
+  await assert.rejects(store.command({action:'create',resource:'agreements',target:String(300+i),values:values(kind,true),adminId:'1'}),/已有协议/);
+  console.log('PASS real database/API: four globals + one local, other-site isolation, duplicate rejection, inactive fallback:',kind);
+ }
+ browser=await chromium.launch({headless:true,executablePath:chromePath(chromium)});
+ const page=await browser.newPage({viewport:{width:375,height:812}});page.setDefaultTimeout(10000);let site='1';const reads:string[]=[];
+ await page.route('**/api/v1/agreements**',async route=>{const u=new URL(route.request().url());const result=await get(u.pathname.replace('/api/v1/',''),site);reads.push(site+':'+u.pathname);await route.fulfill({status:result.statusCode,contentType:'application/json',body:result.body});});
+ await page.route('**/api/v1/me',async route=>{const response=await route.fetch();const data=await response.json();data.phoneMasked=null;await route.fulfill({response,json:data});});
+ await page.goto('http://127.0.0.1:5175/',{waitUntil:'networkidle'});
+ const go=async(path:string)=>{await page.evaluate(path=>{uni.reLaunch({url:path})},path);};
+ await store.command({action:'update',resource:'agreements',target:'201',values:{status:'active'},version:2,adminId:'1'});
+ await go('/pkg-account/agreements/index');await expect(page.getByText('站点A-privacy',{exact:true})).toBeVisible();await expect(page.locator('.content .menu-row')).toHaveCount(4);await expect(page.getByText('全站-privacy',{exact:true})).toHaveCount(0);await page.getByText('站点A-privacy',{exact:true}).dispatchEvent('click');await expect(page.locator('.agreement-content')).toHaveText('站点A正文-privacy');
+ site='2';await go('/pkg-account/agreements/index');await expect(page.getByText('全站-privacy',{exact:true})).toBeVisible();await expect(page.getByText('站点A-privacy',{exact:true})).toHaveCount(0);site='1';
+ await go('/pkg-account/settings/index');await page.locator('.menu-row uni-button').filter({hasText:/绑定|换绑/}).first().dispatchEvent('click');
+ const privacy=page.getByText('《隐私政策》',{exact:true});
+ await expect(privacy).toBeVisible();await privacy.dispatchEvent('click');await expect(page.locator('.sheet .agreement-content')).toHaveText('站点A正文-privacy');console.log('PASS phone authorization privacy reader');
+ await store.command({action:'update',resource:'agreements',target:'202',values:{status:'active'},version:2,adminId:'1'});
+ await go('/pkg-account/recharge/index');await page.locator('.purchase-footer uni-button').filter({hasText:'协议'}).dispatchEvent('click');await expect(page.locator('.sheet .agreement-content')).toHaveText('站点A正文-payment');
+ await store.command({action:'archive',resource:'agreements',target:'202',values:{},version:3,adminId:'1'});
+ await page.getByText('返回购买',{exact:true}).dispatchEvent('click');await page.locator('.purchase-footer uni-button').filter({hasText:'协议'}).dispatchEvent('click');await expect(page.locator('.sheet .agreement-content')).toHaveText('全站正文-payment');
+ console.log('PASS real frontend list/detail and purchase modal use isolated database API; fallback after disable',reads);
+}finally{await browser?.close();await app.close();await cleanup();}

@@ -1,0 +1,6 @@
+<script setup lang="ts">
+import {associationNotice,dismissAssociationNotice} from '../services/association-notice';
+function support(){dismissAssociationNotice();uni.navigateTo({url:'/pkg-account/support/index'});}
+</script>
+<template><view v-if="associationNotice" class="association-notice"><view class="association-title">账号已可正常使用</view><text>当前账号的余额和会员仍单独保留。如需核对其他账号的权益，可联系客服协助。</text><view class="association-actions"><button class="action-text" @click="support">联系客服</button><button class="action-secondary" @click="dismissAssociationNotice">知道了，继续使用</button></view></view></template>
+<style scoped>.association-notice{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:16px;right:16px;max-width:398px;margin:auto;z-index:150;background:var(--skin-card,#fff);color:var(--skin-text,#222);border:1px solid var(--skin-border,#eee);border-radius:14px;padding:18px;box-shadow:0 6px 30px #0003;font-size:13px;line-height:1.7}.association-title{font-weight:700;font-size:16px;margin-bottom:6px}.association-actions{display:flex;justify-content:space-between;margin-top:14px;gap:12px}.association-actions button{font-size:13px;color:var(--skin-primary,#ff5a4e);background:transparent;padding:0}</style>

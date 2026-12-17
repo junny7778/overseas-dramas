@@ -1,0 +1,9 @@
+<script setup lang="ts">
+import {computed,ref} from 'vue';
+import {renderPromotionPage} from '@drama/contracts';
+const props=defineProps<{title:string;backgroundType:'image'|'video';backgroundUrl:string;posterUrl?:string;buttonText:string;buttonStyle?:'default'|'image'|undefined;buttonFinish?:'simple'|'raised'|undefined;bottomOverlay?:'none'|'soft'|undefined;buttonColor?:string|undefined;buttonTextColor?:string|undefined;buttonImageUrl?:string|undefined;face:'A'|'B';deferVideo?:boolean}>();
+const screen=ref('9/16');
+const document=computed(()=>renderPromotionPage({...props,posterUrl:props.posterUrl||'',buttonText:props.buttonText||'打开小程序继续观看',code:'preview',revision:0,visitId:'',nonce:'preview'},true,props.deferVideo));
+</script>
+<template><aside class="promotion-preview"><h3>{{face}} 面预览</h3><div class="screen-size"><span>屏幕比例</span><div class="screen-options" role="group" aria-label="预览屏幕比例"><button v-for="ratio in ['9/16','9/19.5','9/20']" :key="ratio" type="button" :aria-pressed="screen===ratio" :class="{'is-selected':screen===ratio}" @click="screen=ratio">{{ratio.replace('/',':')}}</button></div></div><iframe class="phone" :style="{aspectRatio:screen}" :srcdoc="document" :title="face+' 面手机预览'" sandbox="allow-scripts"/></aside></template>
+<style scoped>.promotion-preview{width:300px;max-width:100%}.screen-size{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:12px;color:#737d8c}.screen-options{display:flex;gap:6px}.screen-options button{font:inherit;padding:5px 9px;border:1px solid #dcdfe6;border-radius:6px;background:white;color:#606266;cursor:pointer}.screen-options button.is-selected{color:var(--el-color-primary);border-color:var(--el-color-primary);background:var(--el-color-primary-light-9)}.screen-options button:focus-visible{outline:2px solid var(--el-color-primary);outline-offset:2px}.phone{display:block;width:100%;border:0;border-radius:22px;background:#16171c}</style>

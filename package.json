@@ -1,0 +1,49 @@
+{
+  "name": "overseas-dramas",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.29.2",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev:server": "pnpm --filter @drama/server dev",
+    "dev:admin": "pnpm --filter @drama/admin-web dev",
+    "dev:miniapp": "pnpm --filter @drama/miniapp dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "services:up": "docker compose -f infra/compose.yaml up -d",
+    "services:down": "docker compose -f infra/compose.yaml down",
+    "db:migrate": "pnpm --filter @drama/server migrate",
+    "db:complete-site-config": "tsx apps/server/src/complete-site-config.ts",
+    "db:seed": "pnpm --filter @drama/server seed",
+    "contracts:generate": "node scripts/generate-contracts.mjs",
+    "contracts:check": "node scripts/generate-contracts.mjs --check",
+    "dev:media": "node scripts/dev-media.mjs",
+    "db:ui-fixtures": "tsx scripts/seed-ui-fixtures.ts",
+    "prepare": "pnpm --filter @drama/contracts build",
+    "db:publish-fixtures": "tsx scripts/publish-dev-fixtures.ts",
+    "test:qa:api": "node --test qa/api.acceptance.test.mjs",
+    "test:qa:crypto": "tsx --test qa/wxpay.acceptance.test.ts",
+    "verify:local": "node scripts/verify-local.mjs",
+    "miniapp:prepare": "node scripts/miniapp-release.mjs prepare",
+    "miniapp:preview": "node scripts/miniapp-release.mjs preview",
+    "miniapp:upload": "node scripts/miniapp-release.mjs upload",
+    "check:api-callers": "pnpm --filter @drama/miniapp check:api-contracts",
+    "dev:miniapp:tourist": "node scripts/miniapp-tourist.mjs",
+    "dev:miniapp:lan": "node scripts/miniapp-tourist.mjs --lan"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/node": "24.10.1",
+    "dependency-cruiser": "17.3.8",
+    "mysql2": "3.24.6",
+    "openapi-typescript": "7.13.0",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
+  }
+}

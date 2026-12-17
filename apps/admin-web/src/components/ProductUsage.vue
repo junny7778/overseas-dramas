@@ -1,0 +1,23 @@
+<script setup lang="ts">
+import {computed,ref,watch} from 'vue';
+import {z} from 'zod';
+import {request} from '../api';
+import {can} from '../services/authorization';
+import {navigateTo} from '../services/navigation';
+const props=defineProps<{id:string}>();
+const usageSchema=z.object({sites:z.array(z.object({id:z.string(),name:z.string(),channels:z.array(z.object({id:z.string(),name:z.string(),configuration:z.enum(['inherited','custom'])}))}))});
+const sites=ref<z.infer<typeof usageSchema>['sites']>([]),loading=ref(false),error=ref(''),siteKeyword=ref(''),channelKeyword=ref('');
+const appliedSearch=ref({site:'',channel:''});
+function search(){appliedSearch.value={site:siteKeyword.value.trim().toLowerCase(),channel:channelKeyword.value.trim().toLowerCase()};}
+type UsageRow={siteId:string;siteName:string;channel:z.infer<typeof usageSchema>['sites'][number]['channels'][number]|null};
+const filteredRows=computed(()=>{const rows:UsageRow[]=[];const siteQuery=appliedSearch.value.site,channelQuery=appliedSearch.value.channel;for(const site of sites.value){if(!site.name.toLowerCase().includes(siteQuery))continue;if(!site.channels.length&&!channelQuery)rows.push({siteId:site.id,siteName:site.name,channel:null});for(const channel of site.channels){if(channel.name.toLowerCase().includes(channelQuery))rows.push({siteId:site.id,siteName:site.name,channel});}}return rows;});
+function resetSearch(){siteKeyword.value='';channelKeyword.value='';search();}
+const channelCount=computed(()=>sites.value.reduce((total,site)=>total+site.channels.length,0));
+let generation=0;
+async function load(){const current=++generation;sites.value=[];error.value='';loading.value=true;try{const result=await request('GET',`/products/${encodeURIComponent(props.id)}/usage`,usageSchema);if(current===generation){sites.value=result.sites;}}catch{if(current===generation)error.value='关联信息加载失败，请重试';}finally{if(current===generation)loading.value=false;}}
+watch(()=>props.id,()=>{resetSearch();void load();},{immediate:true});
+</script>
+<template><section class="data-card product-usage" aria-label="关联站点与渠道"><header><h2>关联站点与渠道</h2><span v-if="!loading&&!error">{{sites.length}} 个站点 · {{channelCount}} 个渠道</span></header><p v-if="loading" role="status">正在加载关联信息…</p><div v-else-if="error" role="alert"><span>{{error}}</span><el-button link type="primary" @click="load">重新加载</el-button></div><el-empty v-else-if="!sites.length" description="暂无已上架的关联站点"/><template v-else><form class="usage-search" role="search" aria-label="关联站点与渠道搜索" @submit.prevent="search"><el-input v-model="siteKeyword" aria-label="搜索站点" placeholder="搜索站点名称" clearable/><el-input v-model="channelKeyword" aria-label="搜索渠道" placeholder="搜索渠道名称" clearable/><el-button type="primary" native-type="submit">查询</el-button><el-button @click="resetSearch">重置筛选</el-button></form><el-table :data="filteredRows"><el-table-column label="站点" min-width="200"><template #default="{row}"><el-button v-if="can('site.read',row.siteId)" link type="primary" @click="navigateTo('/sites/'+row.siteId+'/detail')">{{row.siteName}}</el-button><span v-else>{{row.siteName}}</span></template></el-table-column><el-table-column label="渠道名称" min-width="200"><template #default="{row}"><span v-if="!row.channel" class="usage-description">暂无已启用的关联渠道</span><el-button v-else-if="can('channel.read',row.siteId)" link type="primary" @click="navigateTo('/channels/'+row.channel.id+'/detail')">{{row.channel.name}}</el-button><span v-else>{{row.channel.name}}</span></template></el-table-column><el-table-column label="渠道状态" min-width="100"><template #default="{row}"><el-tag v-if="row.channel" type="success" size="small">已启用</el-tag><span v-else>—</span></template></el-table-column><el-table-column label="商品配置方式" min-width="130"><template #default="{row}">{{!row.channel?'—':row.channel.configuration==='inherited'?'沿用站点':'单独配置'}}</template></el-table-column><template #empty><el-empty description="未找到匹配的站点或渠道"/></template></el-table><p class="usage-description">已显示 {{filteredRows.length}} 条关联记录</p></template></section></template>
+<style scoped>
+.product-usage{margin-top:20px}.product-usage header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.product-usage h2{margin:0}.product-usage header>span,.usage-description{font-size:12px;color:var(--el-text-color-secondary)}.usage-description{margin:12px 0 20px}.usage-search{margin-top:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.usage-search .el-input{width:240px;max-width:100%}@media(max-width:639px){.usage-search .el-input{width:100%}}.product-usage :deep(.el-table){margin-top:12px}
+</style>

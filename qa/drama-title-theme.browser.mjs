@@ -1,0 +1,17 @@
+import {chromium,expect} from '@playwright/test';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {chromePath} from './runtime.mjs';
+const browser=await chromium.launch({executablePath:chromePath(chromium),headless:true}),page=await browser.newPage({viewport:{width:1852,height:1600}}),checks=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
+try{
+ const login=await page.request.post('http://127.0.0.1:3000/admin/v1/auth/login',{data:{username:'admin',password:process.env.QA_ADMIN_PASSWORD||'ChangeMe-local-only-2026'}});expect(login.ok()).toBe(true);const {token}=await login.json();await page.addInitScript(t=>{if(location.origin==='http://127.0.0.1:5174')sessionStorage.setItem('drama-admin-token',t)},token);
+ await page.goto('http://127.0.0.1:5174/#/sites/2/edit?section=config');const frame=page.frameLocator('.appearance-preview iframe');await expect(frame.locator('.hero-title')).toBeVisible({timeout:20000});await page.getByRole('tab',{name:'主题颜色',exact:true}).click();
+ async function color(label,value){await page.locator('.theme-grid .el-form-item').filter({has:page.getByText(label,{exact:true})}).locator('.el-color-picker__trigger').click();const panel=page.locator('.el-color-picker__panel:visible');await panel.locator('input').fill(value);await panel.getByRole('button',{name:/确定|OK/}).click();await expect(page.locator('.site-live-preview')).toHaveAttribute('aria-busy','false');}
+ await color('主要文字','#12ab34');await expect.poll(()=>frame.locator('.drama-title').evaluateAll(es=>[...new Set(es.map(e=>getComputedStyle(e).color))])).toEqual(['rgb(18, 171, 52)']);checks.push('首页列表及榜单所有剧名跟随主要文字');
+ await color('反色文字','#abcdef');await expect(frame.locator('.hero-title')).toHaveCSS('color','rgb(171, 205, 239)');checks.push('轮播覆盖标题跟随反色文字');
+ await color('播放器文字','#fedcba');await expect.poll(()=>frame.locator('.app').first().evaluate(el=>getComputedStyle(el).getPropertyValue('--player-text').trim())).toBe('#fedcba');
+ await frame.getByText('完整榜单 ›',{exact:true}).first().click();await expect(frame.locator('.result-row .drama-name').first()).toHaveCSS('color','rgb(18, 171, 52)');checks.push('完整榜单标题跟随主要文字');
+ await frame.locator('.back').click();await frame.locator('.home-search').click();await expect(frame.locator('.search-row .drama-name').first()).toHaveCSS('color','rgb(18, 171, 52)');await frame.locator('.search-row').first().click();await expect(frame.locator('.result-row .drama-name').first()).toHaveCSS('color','rgb(18, 171, 52)');checks.push('搜索推荐及搜索结果剧名跟随主要文字');
+ await frame.locator('.back').click();await frame.locator('.tabs uni-button').filter({hasText:'推荐'}).click();await expect(frame.locator('.feed-title').first()).toHaveCSS('color','rgb(254, 220, 186)');checks.push('推荐视频标题跟随播放器文字');
+ await frame.locator('.feed-title').first().click();await expect(frame.locator('.player-name')).toHaveCSS('color','rgb(254, 220, 186)');await expect(frame.locator('.player-title')).toHaveCSS('color','rgb(254, 220, 186)');await frame.locator('.dialogMask .close').click();await frame.locator('.player-name').click();await expect(frame.locator('.drama-name')).toHaveCSS('color','rgb(18, 171, 52)');checks.push('播放器覆盖标题和简介弹层标题分别使用对应文字色');
+ expect(errors).toEqual([]);await mkdir('qa/evidence/drama-title-theme',{recursive:true});await writeFile('qa/evidence/drama-title-theme/results.json',JSON.stringify({checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
+}catch(e){await page.screenshot({path:'/tmp/drama-title-theme-failure.png',fullPage:true});throw e;}finally{await browser.close()}

@@ -1,0 +1,11 @@
+{
+  "baseUrl": "http://127.0.0.1:3000",
+  "siteA": {"host":"localhost", "appId":"wx-development-site-a"},
+  "siteB": {"host":"site-b.localhost", "appId":"wx-development-site-b"},
+  "dramaId":"1001",
+  "freeEpisodeId":"1101",
+  "paidEpisodeId":"1102",
+  "coinProductId":"2001",
+  "memberProductId":"2002",
+  "promoLinkId":"4001"
+}

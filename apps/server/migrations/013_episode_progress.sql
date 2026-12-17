@@ -1,0 +1,1 @@
+CREATE TABLE episode_watch_progress(person_id BIGINT NOT NULL,episode_id BIGINT NOT NULL,drama_id BIGINT NOT NULL,seconds INT NOT NULL,completed BOOLEAN NOT NULL DEFAULT FALSE,updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),PRIMARY KEY(person_id,episode_id),INDEX(person_id,drama_id));

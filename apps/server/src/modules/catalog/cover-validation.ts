@@ -1,0 +1,3 @@
+import {type Sql,one,fail} from '../../core.js';
+import {requireCoverUrl} from '../../platform/cover-contract.js';
+export async function validateDramaCover(db:Sql,value:unknown,publicApiUrl:string){const coverUrl=requireCoverUrl(value),cover=new URL(coverUrl);if(cover.origin===new URL(publicApiUrl).origin&&cover.pathname.startsWith('/media/covers/')){const key=cover.pathname.slice('/media/covers/'.length);if(!/^\d{1,20}_[0-9a-f]{64}\.(png|jpg|webp)$/.test(key)||cover.search||cover.hash||!await one(db,"SELECT object_key FROM studio_cover WHERE object_key=? AND status='ready'",[key]))fail(400,'COVER_NOT_READY','封面图片尚未上传完成，请重新上传');}return coverUrl;}

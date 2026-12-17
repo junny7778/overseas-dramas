@@ -1,0 +1,16 @@
+import {chromium,expect} from '@playwright/test';import {writeFile,unlink} from 'node:fs/promises';import {chromePath} from './runtime.mjs';
+const fixture=new URL('../apps/admin-web/merchant-limit-fixture.html',import.meta.url);let browser;
+try{
+ await writeFile(fixture,`<html><meta charset="utf-8"><div class="main-panel"><div id="app" class="page-body"></div></div><script type="module">import {createApp} from 'vue';import ElementPlus from 'element-plus';import 'element-plus/dist/index.css';import '/src/style.css';import MerchantPanel from '/src/MerchantPanel.vue';import {identity} from '/src/services/authorization';identity.grants=[{permissions:['merchant.read','merchant.write'],scope:'platform',siteIds:[]}];createApp(MerchantPanel).use(ElementPlus).mount('#app');</script></html>`);
+ browser=await chromium.launch({executablePath:chromePath(chromium),headless:true});const page=await browser.newPage();const writes=[];
+ const merchant={id:'101',name:'限额商户',provider:'development',status:'active',daily_limit_fen:12345,version:1};
+ await page.route('**/admin/v1/**',async route=>{if(route.request().method()!=='GET'){writes.push(route.request().postDataJSON());await route.fulfill({json:{id:'101'}});}else await route.fulfill({json:{items:[merchant],nextCursor:null}});});
+ const url='http://127.0.0.1:5174/merchant-limit-fixture.html';await page.goto(url+'#/merchants/new');
+ await page.locator('.el-form-item').filter({hasText:'商户名称'}).locator('input').fill('测试');await page.getByRole('button',{name:'保存',exact:true}).click();await expect(page.getByText('请选择收款上限',{exact:true})).toBeVisible();expect(writes).toHaveLength(0);
+ await page.locator('.el-radio').filter({hasText:'每日限额'}).click();await page.getByRole('button',{name:'保存',exact:true}).click();await expect(page.getByText('请填写每日限额',{exact:true})).toBeVisible();
+ const input=page.getByPlaceholder('请输入每日限额');await input.fill('0');await page.getByRole('button',{name:'保存',exact:true}).click();await expect(page.getByText('每日限额应大于 0 且不超过 10 亿元')).toBeVisible();expect(writes).toHaveLength(0);
+ await input.fill('12.34');await page.getByRole('button',{name:'保存',exact:true}).click();await expect.poll(()=>writes.length).toBe(1);expect(writes[0].daily_limit_fen).toBe(1234);
+ await expect(page.getByRole('button',{name:'查看',exact:true})).toBeVisible();await page.goto(url+'#/merchants/101/edit');await expect(page.getByRole('radio',{name:'每日限额',exact:true})).toBeChecked();await expect(input).toHaveValue('123.45');await page.locator('.el-radio').filter({hasText:'无限额'}).click();await expect(input).toHaveCount(0);await page.getByRole('button',{name:'保存',exact:true}).click();await expect.poll(()=>writes.length).toBe(2);expect(writes[1].daily_limit_fen).toBeNull();
+ await expect(page.getByRole('button',{name:'查看',exact:true})).toBeVisible();merchant.daily_limit_fen=null;await page.goto(url+'#/merchants/101/edit');await page.reload();await expect(page.getByRole('radio',{name:'无限额',exact:true})).toBeChecked();await expect(input).toHaveCount(0);
+ console.log('PASS: required mode, required positive daily amount, amount conversion, unlimited clears stored cap, existing modes restored');
+}finally{await browser?.close();await unlink(fixture).catch(()=>{});}

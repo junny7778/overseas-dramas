@@ -1,0 +1,1 @@
+{"AutoScalingGroupName":"drama-app","LaunchConfigurationId":"asc-REPLACE","MinSize":2,"DesiredCapacity":2,"MaxSize":6,"VpcId":"vpc-REPLACE","SubnetIds":["subnet-REPLACE_A","subnet-REPLACE_B"],"DefaultCooldown":300,"HealthCheckType":"CVM","HealthCheckGracePeriod":600,"TerminationPolicies":["OLDEST_INSTANCE"]}

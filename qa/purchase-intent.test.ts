@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {OrderSchema} from '../packages/contracts/src/index.ts';
+const {recoverablePurchase,settlePurchase}=createRequire(import.meta.url)('../apps/miniapp/src/services/purchase-intent.ts') as typeof import('../apps/miniapp/src/services/purchase-intent.ts');
+const data=new Map<string,unknown>();
+Reflect.set(globalThis,'uni',{getStorageSync:(key:string)=>data.get(key),setStorageSync:(key:string,value:unknown)=>data.set(key,structuredClone(value)),removeStorageSync:(key:string)=>data.delete(key)});
+const request={productId:'1',platform:'android' as const,context:{source:'player'}};
+const order=OrderSchema.parse({orderNo:'o1',status:'PAYING',product:{id:'1',title:'QA',kind:'coin',priceFen:100,coinBase:10,coinBonus:0,memberDays:0,firstCharge:false,tag:null},amountFen:100,createdAt:new Date().toISOString(),expiresAt:new Date().toISOString(),creditedAt:null,context:request.context,payment:null});
+test('lost create response survives restart and changed product/entry reuses original request',async()=>{
+ data.clear();let first:unknown;
+ await assert.rejects(recoverablePurchase('user1',request,async body=>{first=body;throw new Error('response lost');}));
+ await recoverablePurchase('user1',{...request,productId:'2',context:{source:'recharge'}},async body=>{assert.deepEqual(body,first);return order;});
+ await recoverablePurchase('user1',request,async body=>{assert.deepEqual(body,first);return {...order,status:'PAID'};});
+ assert.ok(data.has('purchase-intent:user1'));
+ settlePurchase('user1',{...order,orderNo:'unrelated',status:'CREDITED'});
+ assert.ok(data.has('purchase-intent:user1'));
+ settlePurchase('user1',{...order,status:'CREDITED'});
+ assert.equal(data.has('purchase-intent:user1'),false);
+ await recoverablePurchase('user1',{...request,productId:'2'},async body=>{assert.notDeepEqual(body,first);assert.equal(body.productId,'2');return {...order,status:'CLOSED'};});
+ assert.equal(data.has('purchase-intent:user1'),false);
+});
+test('users are isolated; malformed saved intent cannot silently become a new order',async()=>{
+ data.clear();let first:unknown;
+ await assert.rejects(recoverablePurchase('user1',request,async body=>{first=body;throw Error('offline');}));
+ await recoverablePurchase('user2',request,async body=>{assert.notDeepEqual(body,first);return order;});
+ data.set('purchase-intent:user3',{bad:true});let calls=0;
+ await assert.rejects(recoverablePurchase('user3',request,async()=>{calls++;return order;}),/无法恢复/);
+ assert.equal(calls,0);
+});

@@ -1,0 +1,17 @@
+import test from 'node:test';import assert from 'node:assert/strict';import Fastify from 'fastify';
+import {isolatedRbacDatabase,seedRbacAccount} from '../../../qa/rbac-harness.js';
+import {exec,hash,Fault} from '../src/core.js';import {registerAdmin} from '../src/modules/admin/index.js';
+test('approval task relationship, approval state and execution state compose within site scope',async()=>{
+ const {ctx,db,cleanup}=await isolatedRbacDatabase();const app=Fastify();app.setErrorHandler((e,_r,r)=>r.code(e instanceof Fault?e.status:e.name==='ZodError'?400:500).send({message:e.message}));
+ try{
+ await exec(db,"INSERT INTO agent(id,name) VALUES(1,'agent')");await exec(db,"INSERT INTO site(id,agent_id,domain,appid,brand_name,logo_url,config,published_config,status) VALUES(1,1,'one.test','wx1','one','','{}','{}','active'),(2,1,'two.test','wx2','two','','{}','{}','active')");
+ await seedRbacAccount(db,{id:'1',username:'reviewer',permissions:['approval.read','approval.coin_grant.decide'],siteIds:['1']});await exec(db,'INSERT INTO admin_session(token_hash,admin_id,expires_at) VALUES(?,1,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 HOUR))',[hash('filter-test')]);
+ // id,site,requester,decider,approval status,execution status
+ for(const [id,site,requester,decider,status,execution] of [[1,1,2,null,'pending','pending'],[2,1,1,null,'pending','pending'],[3,1,2,1,'approved','completed'],[4,1,2,1,'rejected','not_required'],[5,1,2,3,'approved','blocked'],[6,1,1,3,'approved','retrying'],[7,2,2,1,'approved','completed'],[8,1,1,null,'cancelled','not_required'],[9,1,2,1,'approved','pending'],[10,1,2,1,'approved','failed']] as const)await exec(db,"INSERT INTO approval(id,site_id,kind,target_id,payload,requester_id,decider_id,status,execution_status,reason) VALUES(?,?,'coin_grant','999','{\"amount\":100}',?,?,?,?, 'filter test')",[id,site,requester,decider,status,execution]);
+ await exec(db,"INSERT INTO approval(id,site_id,kind,target_id,payload,requester_id,decider_id,status,execution_status,reason) VALUES(11,1,'merge','999','{}',1,1,'approved','completed','retired'),(12,1,'resource.update','999','{}',1,1,'approved','blocked','retired'),(13,1,'qualification','999','{}',1,NULL,'pending','pending','retired')");
+ await registerAdmin(app,ctx);
+ const list=async(query:string)=>{const r=await app.inject({url:'/admin/v1/approvals?'+query,headers:{authorization:'Bearer filter-test'}});assert.equal(r.statusCode,200,r.body);return r.json().items.map((r:any)=>Number(r.id)).sort((a:number,b:number)=>a-b);};
+ assert.deepEqual(await list('view=handled'),[1,3,4,9,10]);assert.deepEqual(await list('view=handled&status=pending'),[1]);assert.deepEqual(await list('view=handled&status=approved'),[3,9,10]);assert.deepEqual(await list('view=handled&status=rejected'),[4]);assert.deepEqual(await list('view=mine'),[2,6,8]);assert.deepEqual(await list('view=all'),[1,2,3,4,5,6,8,9,10]);
+ assert.deepEqual(await list('view=all&executionStatus=abnormal'),[5,10]);assert.deepEqual(await list('view=handled&executionStatus=abnormal'),[10]);assert.deepEqual(await list('view=mine&executionStatus=processing'),[6]);assert.deepEqual(await list('view=all&executionStatus=pending'),[9]);assert.deepEqual(await list('view=all&executionStatus=completed'),[3]);assert.deepEqual(await list('view=all&status=rejected&executionStatus=completed'),[]);assert.deepEqual(await list('view=all&siteId=1&status=cancelled'),[8]);
+ }finally{await app.close();await cleanup();}
+});

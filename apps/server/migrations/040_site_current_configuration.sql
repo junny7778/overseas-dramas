@@ -1,0 +1,14 @@
+ALTER TABLE site ALTER COLUMN status SET DEFAULT 'draft';
+START TRANSACTION;
+UPDATE site SET status='draft',version=version+1 WHERE published_version=0;
+UPDATE site SET published_config=JSON_SET(config,'$.brand',JSON_OBJECT('name',brand_name,'logoUrl',logo_url)),version=version+1;
+UPDATE site SET published_version=version WHERE status='active';
+DELETE FROM published_home_config;
+INSERT INTO published_home_config SELECT * FROM home_config;
+DELETE FROM published_channel;
+INSERT INTO published_channel SELECT * FROM channel;
+DELETE FROM published_promo_link;
+INSERT INTO published_promo_link SELECT * FROM promo_link;
+DELETE FROM published_site_drama;
+INSERT INTO published_site_drama SELECT * FROM site_drama;
+COMMIT;

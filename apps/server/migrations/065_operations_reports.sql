@@ -1,0 +1,2 @@
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_site AS SELECT id,agent_id,status,brand_name,created_at FROM site;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_commerce_order AS SELECT id,order_no,site_id,agent_id,person_id,amount_fen,status,paid_at,credited_at,product_snapshot,attribution_snapshot,context,JSON_UNQUOTE(JSON_EXTRACT(merchant_snapshot,'$.provider')) payment_provider FROM commerce_order;

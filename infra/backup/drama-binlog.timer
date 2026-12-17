@@ -1,0 +1,8 @@
+[Unit]
+Description=Archive MySQL binlogs every five minutes
+[Timer]
+OnBootSec=5m
+OnUnitInactiveSec=5m
+Persistent=true
+[Install]
+WantedBy=timers.target

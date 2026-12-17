@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import entryModule from '../apps/miniapp/src/services/entry-query';
+const {entryQuery,hasEntryTarget}=entryModule;
+test('legacy promotion aliases normalize',()=>assert.deepEqual(entryQuery({pl:'123'}),{promoLinkId:'123'}));
+test('H5 encoded context reaches resolver',()=>assert.deepEqual(entryQuery({cq:encodeURIComponent('promotionContext=abc')}),{promotionContext:'abc'}));
+test('mixed H5 and direct contexts rejected',()=>assert.throws(()=>entryQuery({cq:encodeURIComponent('promotionContext=abc'),promoLinkId:'1'})));
+test('conflicting aliases rejected',()=>assert.throws(()=>entryQuery({pl:'2',promoLinkId:'1'})));
+test('oversized parameters rejected',()=>assert.throws(()=>entryQuery({promotionContext:'a'.repeat(2049)})));
+test('new promotion distinguished from ordinary payment return',()=>{assert.equal(hasEntryTarget(entryQuery({promotionContext:'abc'})),true);assert.equal(hasEntryTarget(entryQuery({})),false)});

@@ -1,0 +1,11 @@
+{
+  "region":"ap-guangzhou",
+  "camRole":"drama-host",
+  "autoScalingGroupId":"asg-REPLACE",
+  "launchHookId":"ash-REPLACE_LAUNCH",
+  "terminateHookId":"ash-REPLACE_TERMINATE",
+  "heartbeatTimeout":900,
+  "provisionConfig":"/etc/drama/provision.json",
+  "provisionDir":"/etc/drama/provisioned",
+  "releaseState":"/var/lib/drama"
+}

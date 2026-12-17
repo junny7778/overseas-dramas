@@ -1,0 +1,31 @@
+// Generated from openapi/admin.json. Run pnpm contracts:generate.
+import type {operations} from './admin-openapi.js';
+import type {JsonValue} from './admin-openapi.js';
+export const adminOperationMetadata=__OPERATIONS__ as const;
+export type AdminOperationName=keyof operations;
+type Body<K extends AdminOperationName>=operations[K] extends {requestBody:{content:{'application/json':infer B}}}?{body:B}:{body?:never};
+type Path<K extends AdminOperationName>=operations[K]['parameters'] extends {path:infer P}?{params:P}:{params?:never};
+type Query<K extends AdminOperationName>=NonNullable<operations[K]['parameters']['query']>;
+export type AdminOperationRequest<K extends AdminOperationName>=Body<K>&Path<K>&([Query<K>] extends [never]?{query?:never}:{query?:Query<K>});
+export type AdminOperationResponse<K extends AdminOperationName>=operations[K]['responses'] extends {200:{content:{'application/json':infer R}}}?R:operations[K]['responses'] extends {200:{content:{'text/csv':infer R}}}?R:never;
+export type AdminTransportRequest={method:'GET'|'POST'|'PUT'|'PATCH'|'DELETE';path:string;body?:unknown;responseFormat:'json'|'text'};
+export type AdminTransport=(request:AdminTransportRequest)=>Promise<unknown>;
+type RuntimeInput={body?:unknown;params?:Record<string,string>;query?:Record<string,unknown>};
+export function createAdminClient(transport:AdminTransport){
+ async function dispatch(method:string,path:string,body?:unknown):Promise<unknown>{
+  if(!path.startsWith('/')||path.startsWith('//'))throw new Error('Admin path must be relative');
+  const url=new URL(path,'https://admin-contract.invalid');
+  const metadata=Object.values(adminOperationMetadata).find(operation=>operation.method===method&&new RegExp('^'+operation.path.split('/').map(segment=>/^\{\w+\}$/.test(segment)?'[^/]+':segment.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('/')+'$').test(url.pathname));
+  if(!metadata)throw new Error(`Unregistered admin operation: ${method} ${url.pathname}`);
+  for(const key of url.searchParams.keys())if(!(metadata.query as readonly string[]).includes(key))throw new Error(`Unknown admin query parameter ${key}`);
+  if(metadata.method==='GET'&&body!==undefined)throw new Error('GET cannot contain a body');
+  return transport({method:metadata.method,path:url.pathname+url.search,...(body===undefined?{}:{body}),responseFormat:metadata.responseFormat});
+ }
+ return{dispatch,async call<K extends AdminOperationName>(name:K,...args:{} extends AdminOperationRequest<K>?[input?:AdminOperationRequest<K>]:[input:AdminOperationRequest<K>]):Promise<AdminOperationResponse<K>>{
+  const input=(args[0]??{}) as RuntimeInput,operation=adminOperationMetadata[name];
+  let path:string=operation.path.replace(/\{(\w+)\}/g,(_match,key:string)=>{const value=input.params?.[key];if(value===undefined)throw new Error(`Missing path parameter ${key}`);return encodeURIComponent(value);});
+  const query=new URLSearchParams();for(const[key,value]of Object.entries(input.query??{}))if(value!==undefined)query.set(key,String(value));if(query.size)path+=`?${query}`;
+  return await dispatch(operation.method,path,input.body) as AdminOperationResponse<K>;
+ }};
+}
+export type AdminJsonValue=JsonValue;

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createAdminClient,adminOperationMetadata} from '../packages/contracts/src/generated/admin-client.js';
+const base=process.env.QA_BASE_URL??process.env.QA_ADMIN_API_URL??process.env.QA_API_URL??'http://127.0.0.1:3002';
+if(!process.env.ADMIN_PASSWORD)throw new Error('ADMIN_PASSWORD is required for the local admin SDK smoke');
+let token='',calls=0;const client=createAdminClient(async request=>{calls++;const response=await fetch(`${base}${request.path}`,{method:request.method,headers:{'content-type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},...(request.body===undefined?{}:{body:JSON.stringify(request.body)})});assert.equal(response.status,200,`${request.path} ${await response.clone().text()}`);return request.responseFormat==='text'?response.text():response.json();});
+const login=await client.call('adminLogin',{body:{username:'admin',password:process.env.ADMIN_PASSWORD??''}});token=login.token;
+const me=await client.call('adminMe');assert.equal(me.role,'admin');
+const sites=await client.call('resource_sites_list',{});assert.ok(sites.items.length>=2);
+const schema=await client.dispatch('GET','/admin/v1/resources/dramas/schema');assert.ok(schema&&typeof schema==='object'&&'fields'in schema);
+const csv=await client.call('exportOrders',{});assert.equal(csv.replace(/^\ufeff/,'').split(/\r?\n/)[0],'"订单号","站点名称","代理商名称","商品名称","订单金额（元）","订单状态","创建时间（北京时间）"');
+const before=calls;await assert.rejects(client.dispatch('POST','/admin/v1/unregistered',{}),/Unregistered/);await assert.rejects(client.dispatch('GET','https://evil.example/admin/v1/me'),/relative/);assert.equal(calls,before);
+console.log({operations:Object.keys(adminOperationMetadata).length,typedLoginMeResourceCSV:'PASS',unregisteredAndAbsolutePathsRejected:'PASS'});

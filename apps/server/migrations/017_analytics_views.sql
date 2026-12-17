@@ -1,0 +1,15 @@
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_site AS SELECT id,agent_id,status FROM site;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_channel AS SELECT id,site_id,name FROM channel;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_published_promo_link AS SELECT id,site_id,channel_id FROM published_promo_link;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_attribution AS SELECT person_id,site_id,channel_id,created_at,current_channel_id,current_at FROM attribution;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_commerce_order AS SELECT id,order_no,site_id,agent_id,person_id,amount_fen,status,paid_at,credited_at,product_snapshot,attribution_snapshot FROM commerce_order;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_refund AS SELECT order_id,status,completed_at FROM refund;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_drama AS SELECT id,published_at,status,license_until,filing_no FROM drama;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_published_site_drama AS SELECT drama_id,site_id,status FROM published_site_drama;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_episode AS SELECT drama_id,media_asset_id,status FROM episode;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_media_asset AS SELECT id,status FROM media_asset;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_wallet AS SELECT person_id,balance FROM wallet;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_coin_lot AS SELECT person_id,remaining FROM coin_lot;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_coin_ledger AS SELECT person_id,delta FROM coin_ledger;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_job AS SELECT status FROM job;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_reconcile_diff AS SELECT status FROM reconcile_diff;

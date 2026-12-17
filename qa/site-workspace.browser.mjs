@@ -1,0 +1,61 @@
+import {chromium,expect} from '@playwright/test';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {qaURL,chromePath} from './runtime.mjs';
+const browser=await chromium.launch({executablePath:chromePath(chromium),headless:true});
+const page=await browser.newPage({viewport:{width:1440,height:1050}}),checks=[],errors=[];
+page.on('pageerror',error=>errors.push(error.message));
+const run='site-lifecycle-ui-'+Date.now(),out='qa/evidence/site-lifecycle';let token='',site;
+async function api(path,body,method=body===undefined?'GET':'POST'){
+ const response=await page.request.fetch(qaURL('http://127.0.0.1:3000/admin/v1'+path),{method,headers:token?{Authorization:'Bearer '+token}:{},...(body===undefined?{}:{data:body})});
+ if(!response.ok())throw Error(path+' '+response.status()+' '+await response.text());return response.json();
+}
+const workspace=()=>page.locator('.site-workspace');
+const tab=name=>workspace().locator('.workspace-tabs').getByRole('button',{name,exact:true});
+const brand=()=>workspace().locator('.site-fields .el-form-item').filter({has:page.locator('label').filter({hasText:/品牌名称|站点名称/})}).getByRole('textbox');
+const latest=()=>api(`/sites/${site.id}/workspace`);
+async function edit(){await workspace().getByRole('button',{name:'编辑站点',exact:true}).click();await expect(workspace().getByText('编辑基本信息',{exact:true})).toBeVisible();}
+try{
+ ({token}=await api('/auth/login',{username:'admin',password:process.env.QA_ADMIN_PASSWORD||'ChangeMe-local-only-2026'}));
+ const agents=await api('/resources/agents'),dramaList=await api('/resources/dramas');const agent=agents.items.find(row=>row.status==='active'),drama=dramaList.items.find(row=>row.status==='published');
+ if(!agent||!drama)throw Error('Local agent and published drama fixture required');
+ site=await api('/resources/sites',{agent_id:String(agent.id),domain:run+'.localhost',appid:'wx-'+run,brand_name:run,logo_url:'',status:'active',config:{requirePhone:true,shareQualifies:false,payChannel:'thirdparty_embed'}});
+ const permissions=['site.read','site.update','site.drama.read','site.drama.write','site.drama.price.request','site.config.read','site.config.edit','site.config.preview','site.config.publish','site.config.rollback','site.config.copy','agent.read','catalog.read','product.read'];
+ const sourceSite=await api('/resources/sites',{agent_id:String(agent.id),domain:run+'-source.localhost',appid:'wx-'+run+'-source',brand_name:run+' source',logo_url:'',status:'active',config:{subscriptionReward:99}});
+ const role=await api('/rbac/roles',{name:run,permissions});
+ const initialPassword='Workspace-initial-'+Date.now(),password='Workspace-changed-'+Date.now();
+ await api('/rbac/accounts',{username:run,password:initialPassword,bindings:[{roleId:role.id,scope:'platform',siteIds:[]},{roleId:role.id,scope:'sites',siteIds:[site.id,sourceSite.id]}]});
+ ({token}=await api('/auth/login',{username:run,password:initialPassword}));await api('/auth/change-password',{currentPassword:initialPassword,newPassword:password});({token}=await api('/auth/login',{username:run,password}));
+ await api('/resources/site-dramas',{site_id:site.id,drama_id:String(drama.id),status:'active',weight:10,starts_at:null,ends_at:null,price_override:null});
+ const pool=(await latest()).draft.site_drama[0];
+ await api('/resources/home-config',{site_id:site.id,kind:'banner',drama_id:String(drama.id),image_url:'',weight:1,status:'active'});
+ let version=(await latest()).site.version;await api(`/sites/${site.id}/publish`,{version:Number(version)});
+ await page.addInitScript(token=>sessionStorage.setItem('drama-admin-token',token),token);
+ await page.goto(qaURL(`http://127.0.0.1:5174/#/sites/${site.id}/detail`));
+ await expect(workspace().getByRole('button',{name:'编辑站点',exact:true})).toBeVisible();
+ await expect(workspace().locator('.workspace-tabs button')).toHaveCount(5);await expect(tab('配置预览')).toHaveCount(0);
+ const previewBox=await workspace().locator('.information-preview').boundingBox(),infoBox=await workspace().locator('.information-details').boundingBox();expect(infoBox.x+infoBox.width).toBeLessThanOrEqual(previewBox.x);checks.push('基本信息桌面布局：左侧基本信息，右侧预览');await expect(workspace().getByRole('button',{name:'保存并更新线上',exact:true})).toHaveCount(0);checks.push('查看模式五分区，预览并入基本信息，无编辑控件');
+ await tab('本站短剧').click();await expect(workspace().getByText(drama.title,{exact:true})).toBeVisible();await expect(workspace().getByRole('button',{name:'修改',exact:true})).toHaveCount(0);
+ await tab('首页与榜单').click();await expect(workspace().getByText('Original banner',{exact:true})).toBeVisible();
+ await tab('站点配置').click();await expect(workspace().getByText('完整站点配置',{exact:true})).toBeVisible();
+ await tab('历史发布记录').click();await expect(workspace().locator('.el-table__row')).toHaveCount(0);await expect(workspace().getByRole('button',{name:'回滚至此版',exact:true})).toHaveCount(0);
+ await tab('基本信息').click();await mkdir(out,{recursive:true});await expect(workspace().getByRole('heading',{name:'基本信息',exact:true})).toBeVisible();await page.screenshot({path:out+'/view.png',fullPage:true,animations:'disabled'});
+ await edit();await expect(workspace().locator('.workspace-tabs button')).toHaveCount(4);await expect(workspace().locator('iframe')).toHaveCount(0);await expect(tab('配置预览')).toHaveCount(0);await expect(tab('历史发布记录')).toHaveCount(0);
+ await brand().fill(run+'-edited');await tab('本站短剧').click();await workspace().getByRole('button',{name:'修改',exact:true}).click();
+ const weight=workspace().locator('.site-fields .el-form-item').filter({has:page.locator('label').filter({hasText:/排序权重|权重/})}).getByRole('spinbutton');await weight.fill('42');await workspace().getByRole('button',{name:'应用到本次编辑',exact:true}).click();
+ await tab('基本信息').click();await expect(brand()).toHaveValue(run+'-edited');expect((await latest()).site.brand_name).toBe(run);checks.push('编辑模式隔离，跨分区保留修改，保存前不写入');
+ await expect(workspace().getByRole('heading',{name:'编辑基本信息',exact:true})).toBeVisible();await expect(workspace().locator('.el-loading-mask')).toHaveCount(0);await page.screenshot({path:out+'/edit.png',fullPage:true,animations:'disabled'});
+ await page.locator('.page-body').getByRole('button',{name:/返回/}).first().click();await expect(page.getByText('放弃本次编辑？',{exact:true})).toBeVisible();await page.getByRole('button',{name:'继续编辑',exact:true}).click();await expect(brand()).toHaveValue(run+'-edited');checks.push('离开保护允许继续编辑');
+ await workspace().getByRole('button',{name:'保存并更新线上',exact:true}).click();await expect(workspace().getByRole('button',{name:'编辑站点',exact:true})).toBeVisible();
+ const saved=await latest();expect(saved.site.brand_name).toBe(run+'-edited');expect(saved.draft.site_drama[0].weight).toBe(42);expect(saved.published.site_drama[0].weight).toBe(42);expect(saved.published.config.brand.name).toBe(run+'-edited');checks.push('统一保存返回查看，上架内容立即同步');
+ await tab('本站短剧').click();await expect(workspace().getByText('42',{exact:true})).toBeVisible();await expect(workspace().getByText('线上已发布',{exact:true})).toHaveCount(0);await expect(workspace().getByText('已保存草稿',{exact:true})).toHaveCount(0);checks.push('统一展示当前数据，无双版本切换');
+ await tab('基本信息').click();await edit();await brand().fill(run+'-discard');await workspace().getByRole('button',{name:'取消编辑',exact:true}).click();await page.getByRole('button',{name:'放弃修改',exact:true}).click();await expect(workspace().getByRole('button',{name:'编辑站点',exact:true})).toBeVisible();expect((await latest()).site.brand_name).toBe(run+'-edited');checks.push('取消编辑不保存');
+ await edit();await brand().fill(run+'-conflict');const current=await latest();await api(`/sites/${site.id}/workspace`,{version:Number(current.site.version),site:{brand_name:run+'-other'}});await workspace().getByRole('button',{name:'保存并更新线上',exact:true}).click();await expect(workspace().getByText(/站点已被他人修改/)).toBeVisible();await expect(brand()).toHaveValue(run+'-conflict');checks.push('并发保存冲突保留输入');
+ await workspace().getByRole('button',{name:'取消编辑',exact:true}).click();await page.getByRole('button',{name:'放弃修改',exact:true}).click();
+ await page.reload();await edit();await workspace().getByRole('button',{name:'从其他站点复制配置',exact:true}).click();const dialog=page.getByRole('dialog',{name:'从其他站点复制配置',exact:true});await dialog.getByRole('combobox').click();await page.getByRole('option',{name:run+' source',exact:true}).click();await dialog.getByRole('button',{name:'导入本次编辑',exact:true}).click();await page.getByRole('button',{name:'确认复制',exact:true}).click();await expect(page.getByText('已导入本次编辑，尚未保存',{exact:true})).toBeVisible();expect((await latest()).draft.config.subscriptionReward).not.toBe(99);await workspace().getByRole('button',{name:'取消编辑',exact:true}).click();await page.getByRole('button',{name:'放弃修改',exact:true}).click();expect((await latest()).draft.config.subscriptionReward).not.toBe(99);checks.push('复制配置仅进入本地编辑，取消后不写入');
+ await page.reload();await tab('基本信息').click();await expect(workspace().getByText('当前配置预览',{exact:true})).toBeVisible();await expect(workspace().locator('iframe')).toHaveAttribute('title','站点当前配置预览');await expect(page.frameLocator('iframe').getByText(run+'-other',{exact:true}).first()).toBeVisible({timeout:20000});checks.push('当前配置预览显示已保存品牌');
+ await workspace().getByRole('button',{name:'下架站点',exact:true}).click();await page.getByRole('button',{name:'确认下架',exact:true}).click();await expect(workspace().getByRole('button',{name:'上架站点',exact:true})).toBeVisible();expect((await latest()).site.status).toBe('inactive');
+ await edit();await brand().fill(run+'-offline');await workspace().getByRole('button',{name:'保存修改',exact:true}).click();await expect(workspace().getByRole('button',{name:'编辑站点',exact:true})).toBeVisible();expect((await latest()).site.status).toBe('inactive');
+ await workspace().getByRole('button',{name:'上架站点',exact:true}).click();await page.getByRole('button',{name:'确认上架',exact:true}).click();await expect(workspace().getByRole('button',{name:'下架站点',exact:true})).toBeVisible();expect((await latest()).site.status).toBe('active');checks.push('真实按钮下架、下架保存、重新上架完成');
+ await page.setViewportSize({width:800,height:1050});const mobilePreview=await workspace().locator('.information-preview').boundingBox(),mobileInfo=await workspace().locator('.information-details').boundingBox();expect(mobileInfo.y+mobileInfo.height).toBeLessThanOrEqual(mobilePreview.y);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);checks.push('窄屏上下排列且无横向溢出');
+ expect(errors).toEqual([]);await writeFile(out+'/results.json',JSON.stringify({run,siteId:site.id,checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
+}catch(error){await mkdir(out,{recursive:true});await page.screenshot({path:out+'/failure.png',fullPage:true});console.error(JSON.stringify({url:page.url(),text:await page.locator('body').innerText(),errors},null,2));throw error;}finally{await browser.close();}

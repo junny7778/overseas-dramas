@@ -1,0 +1,508 @@
+{
+  "generatedCalls": 121,
+  "legacyViolations": [],
+  "byFile": {
+    "src/components/CompensationHistory.vue": 1,
+    "src/components/FeedPlayer.vue": 6,
+    "src/components/PhoneGate.vue": 3,
+    "src/pages/index/index.vue": 1,
+    "src/pkg-account/components/AccountShell.vue": 41,
+    "src/pkg-account/components/FeedbackHistory.vue": 4,
+    "src/pkg-account/deletion/index.vue": 1,
+    "src/pkg-player/components/DramaPlayer.vue": 20,
+    "src/pkg-player/components/PaymentPanel.vue": 14,
+    "src/pkg-tools/components/ToolsShell.vue": 6,
+    "src/services/api.ts": 2,
+    "src/services/compliance.ts": 1,
+    "src/services/playback-prefetch.ts": 2,
+    "src/services/telemetry.ts": 1,
+    "src/services/uploads.ts": 1,
+    "src/templates/classic/ClassicRoot.vue": 17
+  },
+  "calls": [
+    {
+      "file": "src/components/CompensationHistory.vue",
+      "operation": "'compensationHistory'"
+    },
+    {
+      "file": "src/components/FeedPlayer.vue",
+      "operation": "'episodes'"
+    },
+    {
+      "file": "src/components/FeedPlayer.vue",
+      "operation": "'interactions'"
+    },
+    {
+      "file": "src/components/FeedPlayer.vue",
+      "operation": "'episodeAccess'"
+    },
+    {
+      "file": "src/components/FeedPlayer.vue",
+      "operation": "'follow'"
+    },
+    {
+      "file": "src/components/FeedPlayer.vue",
+      "operation": "'like'"
+    },
+    {
+      "file": "src/components/FeedPlayer.vue",
+      "operation": "'episodeAccess'"
+    },
+    {
+      "file": "src/components/PhoneGate.vue",
+      "operation": "'agreements'"
+    },
+    {
+      "file": "src/components/PhoneGate.vue",
+      "operation": "'agreement'"
+    },
+    {
+      "file": "src/components/PhoneGate.vue",
+      "operation": "'bindPhone'"
+    },
+    {
+      "file": "src/pages/index/index.vue",
+      "operation": "'bootstrap'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'listTickets'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'home'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'homeMe'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'feed'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'rank'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "route.value==='follow'?'follows':'history'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'products'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'ledger'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'orders'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'welfare'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'faqs'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'agreements'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'toolFavorites'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'bootstrap'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'toolFavorites'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'order'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'dramas'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'agreements'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'agreement'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'agreements'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'createOrder'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'checkOrder'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'checkOrder'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'checkin'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'welfare'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'agreement'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'createTicket'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'order'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'checkOrder'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'removeHistory'"
+    },
+    {
+      "file": "src/pkg-account/components/AccountShell.vue",
+      "operation": "'follow'"
+    },
+    {
+      "file": "src/pkg-account/components/FeedbackHistory.vue",
+      "operation": "'listTickets'"
+    },
+    {
+      "file": "src/pkg-account/components/FeedbackHistory.vue",
+      "operation": "'getTicket'"
+    },
+    {
+      "file": "src/pkg-account/components/FeedbackHistory.vue",
+      "operation": "'markTicketRead'"
+    },
+    {
+      "file": "src/pkg-account/components/FeedbackHistory.vue",
+      "operation": "'supplementTicket'"
+    },
+    {
+      "file": "src/pkg-account/deletion/index.vue",
+      "operation": "'requestDeletion'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'episodeAccess'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'episodeAccess'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'episodes'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'interactions'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'bootstrap'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'drama'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'episodes'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'interactions'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'unlockEpisode'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'progress'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'follow'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'like'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'episodes'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'checkOrder'"
+    },
+    {
+      "file": "src/pkg-player/components/DramaPlayer.vue",
+      "operation": "'episodeAccess'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'products'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'bootstrap'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'order'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'agreements'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'agreement'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'checkOrder'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'products'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'checkOrder'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'agreements'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'bootstrap'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/pkg-player/components/PaymentPanel.vue",
+      "operation": "'createOrder'"
+    },
+    {
+      "file": "src/pkg-tools/components/ToolsShell.vue",
+      "operation": "'bootstrap'"
+    },
+    {
+      "file": "src/pkg-tools/components/ToolsShell.vue",
+      "operation": "'toolFavorites'"
+    },
+    {
+      "file": "src/pkg-tools/components/ToolsShell.vue",
+      "operation": "'agreements'"
+    },
+    {
+      "file": "src/pkg-tools/components/ToolsShell.vue",
+      "operation": "'saveToolFavorites'"
+    },
+    {
+      "file": "src/pkg-tools/components/ToolsShell.vue",
+      "operation": "'saveToolFavorites'"
+    },
+    {
+      "file": "src/pkg-tools/components/ToolsShell.vue",
+      "operation": "'agreement'"
+    },
+    {
+      "file": "src/services/api.ts",
+      "operation": "'resolveEntry'"
+    },
+    {
+      "file": "src/services/api.ts",
+      "operation": "'resolveEntry'"
+    },
+    {
+      "file": "src/services/compliance.ts",
+      "operation": "'reauthenticate'"
+    },
+    {
+      "file": "src/services/playback-prefetch.ts",
+      "operation": "'episodeAccess'"
+    },
+    {
+      "file": "src/services/playback-prefetch.ts",
+      "operation": "'entryPreview'"
+    },
+    {
+      "file": "src/services/telemetry.ts",
+      "operation": "'events'"
+    },
+    {
+      "file": "src/services/uploads.ts",
+      "operation": "'prepareUpload'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'home'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'homeMe'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'feed'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'rank'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'welfare'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'order'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'dramas'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'dramas'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'updateMeNative'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'me'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'checkin'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'welfare'"
+    },
+    {
+      "file": "src/templates/classic/ClassicRoot.vue",
+      "operation": "'me'"
+    }
+  ]
+}

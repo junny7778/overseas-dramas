@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type {FastifyRequest} from 'fastify';
+import type {AdminActor,AdminGrant} from '@drama/contracts';
+import {canPermission,requirePermission,authorizedSiteIds} from '../src/platform/admin-authorization.js';
+const grant=(roleId:string,permissions:string[],scope:AdminGrant['scope'],siteIds:string[]):AdminGrant=>({bindingId:roleId,roleId,roleName:roleId,permissions,scope,siteIds});
+const request=(grants:AdminGrant[],mustChangePassword=false)=>({admin:{id:'1',username:'tester',role:'admin',permissions:['manage','*'],siteIds:['A','B','C'],grants,authVersion:1,mustChangePassword} satisfies AdminActor}) as FastifyRequest;
+test('same binding ties permission to range, ignoring legacy role and aggregate permissions',()=>{const req=request([grant('ops',['site.config.edit'],'sites',['A']),grant('finance',['finance.read'],'sites',['B'])]);assert.equal(canPermission(req,'finance.read',{kind:'site',siteId:'A'}),false);assert.equal(canPermission(req,'finance.read',{kind:'site',siteId:'B'}),true);assert.equal(canPermission(req,'site.config.edit',{kind:'site',siteId:'B'}),false);assert.deepEqual(authorizedSiteIds(req,'finance.read'),['B']);assert.throws(()=>requirePermission(req,'site.config.edit',{kind:'site',siteId:'C'}));});
+test('platform and all sites never imply each other',()=>{const req=request([grant('platform',['product.write'],'platform',[]),grant('sites',['site.config.edit'],'all_sites',['A','B'])]);assert.equal(canPermission(req,'product.write',{kind:'site',siteId:'A'}),false);assert.equal(canPermission(req,'product.write',{kind:'platform'}),true);assert.equal(canPermission(req,'site.config.edit',{kind:'platform'}),false);assert.equal(canPermission(req,'site.config.edit',{kind:'site',siteId:'B'}),true);});
+test('force password change blocks business permissions and data ranges',()=>{const req=request([grant('ops',['site.read'],'all_sites',['A'])],true);assert.equal(canPermission(req,'site.read'),false);assert.deepEqual(authorizedSiteIds(req,'site.read'),[]);assert.throws(()=>requirePermission(req,'site.read'));});

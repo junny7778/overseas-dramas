@@ -1,0 +1,18 @@
+[Unit]
+Description=Allowlisted Docker JSON bridge for Tencent LogListener
+After=docker.service
+Requires=docker.service
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B /opt/drama/infra/observability/logging/collector.py run /etc/drama/logging-collector.json
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/var/lib/docker/containers /etc/drama
+ReadWritePaths=/var/log/drama-cls /var/lib/drama-cls
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

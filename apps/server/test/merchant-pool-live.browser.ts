@@ -1,0 +1,85 @@
+import Fastify from 'fastify';
+import {chromium,expect} from '@playwright/test';
+import {mkdir} from 'node:fs/promises';
+import {isolatedRbacDatabase,seedRbacAccount} from '../../../qa/rbac-harness.js';
+import {chromePath} from '../../../qa/runtime.mjs';
+import {exec,hash,Fault,one} from '../src/core.js';
+import {registerAdmin} from '../src/modules/admin/index.js';
+import {permissionCatalog} from '@drama/contracts';
+
+const {ctx,db,cleanup}=await isolatedRbacDatabase();
+const app=Fastify();
+app.setErrorHandler((e,_req,reply)=>reply.code(e instanceof Fault?e.status:e.name==='ZodError'?400:500).send({code:e instanceof Fault?e.code:'TEST_ERROR',message:e.message}));
+let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
+try{
+ await exec(db,"INSERT INTO agent(id,name) VALUES(1,'验收代理商')");
+ await exec(db,"INSERT INTO site(id,agent_id,domain,appid,brand_name,logo_url,config,published_config) VALUES(1,1,'merchant-ui.test','wx-merchant-ui','验收站点','','{}','{}')");
+ await seedRbacAccount(db,{id:'1',username:'ui-reviewer',permissions:permissionCatalog.map(p=>p.key),siteIds:['1'],protected:true});
+ const token='merchant-ui-isolated-'+Date.now();
+ await exec(db,'INSERT INTO admin_session(token_hash,admin_id,expires_at) VALUES(?,1,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 1 HOUR))',[hash(token)]);
+ await exec(db,"INSERT INTO pay_merchant(id,name,provider,merchant_no,status,daily_limit_fen,config,remark) VALUES(101,'收款商户甲','thirdparty_embed','HLB001','inactive',1000000,'{}','客服核对使用'),(102,'收款商户乙','wxpay_miniapp','WX002','inactive',2000000,'{}','')");
+ await registerAdmin(app,ctx);
+ const apiURL=await app.listen({host:'127.0.0.1',port:0});
+ browser=await chromium.launch({headless:true,executablePath:chromePath(chromium)});
+ const page=await browser.newPage({viewport:{width:1440,height:1000}});
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ // Keep the actual App and its generated client; only proxy requests to an isolated real API/database.
+ await page.route('**/admin/v1/**',async route=>{
+  const url=new URL(route.request().url());
+  const response=await route.fetch({url:apiURL+url.pathname+url.search});
+  await route.fulfill({response});
+ });
+ await page.addInitScript(t=>sessionStorage.setItem('drama-admin-token',t),token);
+ const adminURL=process.env.ADMIN_URL||'http://127.0.0.1:5174';
+ await page.goto(adminURL+'/#/merchants');
+ await expect(page.getByRole('heading',{name:'支付商户',exact:true})).toBeVisible();
+ await expect(page.locator('.merchant-panel .filter-card')).toBeVisible();
+ await expect(page.locator('.merchant-panel .data-card')).toBeVisible();
+ await expect(page.getByText('收款商户甲',{exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'新增商户',exact:true})).toBeVisible();
+ const dir='/tmp/drama-merchant-ui';await mkdir(dir,{recursive:true});
+ await expect(page.locator('.merchant-panel .el-loading-mask')).toBeHidden();
+ await page.screenshot({path:dir+'/list.png',fullPage:true,animations:'disabled'});
+ await page.getByPlaceholder('商户名称或商户号').fill('收款商户甲');
+ await page.getByRole('button',{name:'查询',exact:true}).click();
+ await expect(page.getByText('收款商户乙',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'查看',exact:true}).click();
+ await expect(page).toHaveURL(/merchants\/101\/detail/);
+ await expect(page.getByRole('heading',{name:'收款商户甲',exact:true})).toBeVisible();
+ await expect(page.getByText('今日已收款',{exact:true})).toBeVisible();
+ await expect(page.getByText(/加载失败|请求参数不符合/)).toHaveCount(0);
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'收款商户甲',exact:true})).toBeVisible();
+ await expect(page.getByText('今日已收款',{exact:true})).toBeVisible();
+ for(const name of ['查看该商户订单','编辑商户']){
+  const button=page.getByRole('button',{name,exact:true});await expect(button).toBeVisible();
+  const box=await button.boundingBox();expect(box?.width).toBeLessThan(220);
+ }
+ await page.screenshot({path:dir+'/detail.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('button',{name:'编辑商户',exact:true}).click();
+ await expect(page).toHaveURL(/merchants\/101\/edit/);
+ await expect(page.getByRole('heading',{name:'编辑支付商户',exact:true})).toBeVisible();
+ await page.getByPlaceholder('例如 10000.00').fill('12.345');
+ await page.getByRole('button',{name:'保存',exact:true}).click();
+ await expect(page.locator('.el-form-item__error')).toBeVisible();
+ await page.getByPlaceholder('例如 10000.00').fill('123.45');
+ await page.screenshot({path:dir+'/edit.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('button',{name:'保存',exact:true}).click();
+ await expect(page.getByText(/已提交审批/).first()).toBeVisible();
+ const pending=await one(db,"SELECT payload FROM approval WHERE kind='resource.update' ORDER BY created_at DESC LIMIT 1");
+ expect(pending).toBeTruthy();
+ const merchant=await one(db,'SELECT daily_limit_fen FROM pay_merchant WHERE id=101');
+ expect(Number(merchant?.daily_limit_fen)).toBe(1000000);
+ await page.goto(adminURL+'/#/merchants?q='+encodeURIComponent('收款商户甲'));
+ await expect(page.getByText('收款商户甲',{exact:true})).toBeVisible();
+ await expect(page.getByText('收款商户乙',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'查看',exact:true}).click();
+ await page.getByRole('button',{name:'返回',exact:true}).click();
+ await expect(page.getByPlaceholder('商户名称或商户号')).toHaveValue('收款商户甲');
+ await expect(page.getByText('收款商户乙',{exact:true})).toHaveCount(0);
+ await page.setViewportSize({width:390,height:844});
+ await page.screenshot({path:dir+'/mobile.png',fullPage:true,animations:'disabled'});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+ console.log('PASS full admin UI + real API/MySQL: list, summary, refresh, filters, edit validation, real approval submission, unchanged pre-approval amount, normal button widths, mobile layout. Screenshots: '+dir);
+}finally{await browser?.close();await app.close();await cleanup();}

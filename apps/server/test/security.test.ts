@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { configuration, Fault, passwordHash, passwordValid } from '../src/core.js';
+import { chinaDay } from '../src/modules/engagement/index.js';
+const base={MYSQL_URL:'mysql://drama:local@localhost/drama',REDIS_URL:'redis://localhost:6379',CLICKHOUSE_URL:'http://localhost:8123',PHONE_KEY:'0123456789abcdef0123456789abcdef',PHONE_HASH_KEY:'abcdef0123456789abcdef0123456789',CDN_SIGNING_KEY:'abcdef0123456789abcdef0123456789',PUBLIC_API_URL:'https://api.example.com',ADMIN_ORIGINS:'https://admin.example.com',TRUSTED_PROXY_CIDRS:'127.0.0.1/32'};
+test('production refuses development payment and identity adapters',()=>{assert.throws(()=>configuration({...base,NODE_ENV:'production',DEV_ADAPTERS:'true'}),error=>error instanceof Fault&&error.code==='INSECURE_CONFIG');});
+test('production refuses plaintext public origin',()=>{assert.throws(()=>configuration({...base,NODE_ENV:'production',PUBLIC_API_URL:'http://api.example.com'}),error=>error instanceof Fault&&error.code==='INSECURE_CONFIG');});
+test('production accepts explicit secure configuration and rejects missing proxy boundary',()=>{assert.equal(configuration({...base,NODE_ENV:'production'}).TRUSTED_PROXY_CIDRS,'127.0.0.1/32');assert.throws(()=>configuration({...base,NODE_ENV:'production',TRUSTED_PROXY_CIDRS:''}),error=>error instanceof Fault&&error.code==='INSECURE_CONFIG');});
+test('identity encryption and signing keys are required independently',()=>{assert.throws(()=>configuration({...base,PHONE_HASH_KEY:'short'}));assert.throws(()=>configuration({...base,CDN_SIGNING_KEY:undefined}));});
+test('password authentication rejects modified credentials and malformed hashes',()=>{const encoded=passwordHash('a strong password for operations');assert.equal(passwordValid('a strong password for operations',encoded),true);assert.equal(passwordValid('a strong password for operationS',encoded),false);assert.equal(passwordValid('x','malformed'),false);});
+test('checkin date crosses midnight at UTC+8 independently of server timezone',()=>{assert.equal(chinaDay(Date.parse('2026-10-15T15:59:59.999Z')),'2026-10-15');assert.equal(chinaDay(Date.parse('2026-10-15T16:00:00.000Z')),'2026-10-16');});
+test('live API and readiness reach real infrastructure',{skip:!process.env.QA_API_URL},async()=>{for(const path of ['/health/live','/health/ready']){const response=await fetch(`${process.env.QA_API_URL}${path}`);assert.equal(response.status,200);assert.equal((await response.json()).ok,true);}});

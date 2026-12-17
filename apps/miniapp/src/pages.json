@@ -1,0 +1,152 @@
+{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    }
+  ],
+  "globalStyle": {
+    "backgroundColor": "#f6f6f6",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "短剧"
+  },
+  "subPackages": [
+    {
+      "root": "pkg-player",
+      "pages": [
+        {
+          "path": "player/index",
+          "style": {
+            "navigationStyle": "custom",
+            "disableScroll": true
+          }
+        }
+      ]
+    },
+    {
+      "root": "pkg-account",
+      "pages": [
+        {
+          "path": "vip/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "recharge/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "payment-result/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "follow/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "history/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "transactions/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "support/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "feedback/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "settings/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "order-check/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "agreements/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "deletion/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "feedback-history/index",
+          "style": {
+            "navigationStyle": "custom",
+            "enablePullDownRefresh": true
+          }
+        }
+      ]
+    },
+    {
+      "root": "pkg-tools",
+      "pages": [
+        {
+          "path": "home/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "detail/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "favorites/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "about/index",
+          "style": {
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "wifi",
+      "packages": [
+        "pkg-player",
+        "pkg-account"
+      ]
+    }
+  }
+}

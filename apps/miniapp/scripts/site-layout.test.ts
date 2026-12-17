@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {homeLayout,myLayout,recommendedProduct,siteTheme,tabIcon,defaultBRoute} from '../src/services/site-layout';
+import type {Bootstrap,Product} from '@drama/contracts';
+const product=(id:string,tag:string|null):Product=>({id,title:id,kind:'coin',priceFen:100,coinBase:100,coinBonus:0,memberDays:0,firstCharge:false,tag});
+test('published home layout preserves configured order, aliases and explicit hiding',()=>{assert.deepEqual(homeLayout(['dramas','banner','new','must','addHint']),['all','banner','rank','collect']);assert.deepEqual(homeLayout([]),[])});
+test('published account menu preserves order and removes unknown or duplicate entries',()=>{assert.deepEqual(myLayout(['settings','follows','history','orders','settings','invalid']),['settings','follow','history','order-check']);assert.deepEqual(myLayout([]),[])});
+test('recommendation selects a non-first tagged product, then first fallback',()=>{assert.equal(recommendedProduct([product('first',null),product('recommended','限时推荐')]),'recommended');assert.equal(recommendedProduct([product('first',null),product('second',null)]),'first');assert.equal(recommendedProduct([]),'')});
+test('default palette keeps prototype gradient while published palette changes variables',()=>{assert.equal(siteTheme({primary:'#ff5a4e',secondary:'#fff1ec'})['--gradient'],'linear-gradient(100deg,#ff7a5c,#ff4a4a)');assert.equal(siteTheme({primary:'#246bce',secondary:'#e7f0fc'})['--primary'],'#246bce');assert.deepEqual(siteTheme({primary:'url(invalid)',secondary:'#fff1ec'}),{})});
+
+test('published tab icons only accept HTTPS or package static paths',()=>{const config:Bootstrap={version:1,brandName:'test',logoUrl:'',theme:{primary:'#246bce',secondary:'#e7f0fc'},flags:{requirePhone:true,adUnlock:false,shareQualifies:false},homeSections:[],myEntries:[],support:{hours:'',enterpriseQrUrl:null},defaultBTab:'welfare',tabIcons:{home:{active:'https://example.invalid/home.png',inactive:'http://example.invalid/unsafe.png'}}};assert.equal(defaultBRoute(config),'welfare');assert.equal(tabIcon(config,'home',true),'https://example.invalid/home.png');assert.equal(tabIcon(config,'home',false),'');assert.equal(siteTheme({...config.theme,gradientStart:'#123456',gradientEnd:'#345678'})['--gradient'],'linear-gradient(100deg,#123456,#345678)')});

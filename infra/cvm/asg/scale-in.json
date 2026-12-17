@@ -1,0 +1,1 @@
+{"AutoScalingGroupId":"asg-REPLACE","ScalingPolicyName":"drama-cpu-below30-for15min","ScalingPolicyType":"SIMPLE","AdjustmentType":"CHANGE_IN_CAPACITY","AdjustmentValue":-1,"Cooldown":900,"MetricAlarm":{"Period":60,"ContinuousTime":15,"ComparisonOperator":"LESS_THAN","Statistic":"AVERAGE","Threshold":30,"MetricName":"CPU_UTILIZATION"}}

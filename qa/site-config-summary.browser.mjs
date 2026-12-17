@@ -1,0 +1,25 @@
+import {chromium,expect} from '@playwright/test';import {writeFile,unlink} from 'node:fs/promises';import {chromePath} from './runtime.mjs';
+const fixture=new URL('../apps/admin-web/site-config-summary-fixture.html',import.meta.url);let browser;
+try{
+ await writeFile(fixture,`<html><meta charset="utf-8"><body style="padding:32px;max-width:1200px;margin:auto"><div id="app"></div><script type="module">
+import {createApp,h,reactive,ref} from 'vue';import ElementPlus from 'element-plus';import 'element-plus/dist/index.css';import '/src/style.css';import {completeSiteConfiguration} from '@drama/contracts';import Summary from '/src/components/SiteConfigSummary.vue';import Editor from '/src/SiteConfigEditor.vue';
+const products=[{value:'1',kind:'coin',label:'K币套餐 · ¥9.90（已停用）'},{value:'2',kind:'member',label:'月卡会员 · ¥39.90'},{value:'3',kind:'member',label:'周卡会员 · ¥9.90'}];const state=reactive({value:completeSiteConfiguration({productIds:['1','2','3'],recommendedProductId:'1'},products.map(p=>({id:p.value,kind:p.kind})))});window.summaryState=state;
+createApp({setup(){const edit=ref(false);return()=>h('div',[h('button',{onClick:()=>edit.value=!edit.value},edit.value?'返回查看':'编辑配置'),edit.value?h(Editor,{modelValue:state.value,productOptions:products,'onUpdate:modelValue':value=>state.value=value}):h(Summary,{config:state.value,products})]);}}).use(ElementPlus).mount('#app');
+</script></body></html>`);
+ browser=await chromium.launch({executablePath:chromePath(chromium),headless:true});const page=await browser.newPage({viewport:{width:1440,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:5174/site-config-summary-fixture.html');
+ await expect(page.locator('.config-summary section')).toHaveCount(6);await expect(page.getByText('K币套餐 1 个 · 会员套餐 2 个',{exact:true})).toBeVisible();await expect(page.locator('.config-summary')).not.toContainText('停用');await expect(page.locator('.config-summary')).not.toContainText('商品页面配置');await expect(page.locator('.config-summary')).not.toContainText('schemaVersion');await expect(page.getByText('5 / 8 / 10 / 12 / 15 / 18 / 25 K币',{exact:true})).toBeVisible();
+ const sections=page.locator('.config-summary>section');
+ const sectionBounds=await sections.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,bottom:r.bottom,border:getComputedStyle(n).borderTopWidth};}));
+ for(let i=1;i<sectionBounds.length;i++){expect(sectionBounds[i].x).toBe(sectionBounds[0].x);expect(sectionBounds[i].width).toBe(sectionBounds[0].width);expect(sectionBounds[i].y).toBeGreaterThan(sectionBounds[i-1].bottom);expect(sectionBounds[i].border).toBe('0px');expect(sectionBounds[i].y-sectionBounds[i-1].bottom).toBe(32);}
+ const gridColumns=locator=>locator.evaluate(n=>getComputedStyle(n).gridTemplateColumns.split(' ').length);
+ expect(await gridColumns(page.locator('.config-info-grid').nth(1))).toBe(3);
+ const productsList=page.getByRole('list',{name:'销售商品明细'});await expect(productsList.locator('li')).toHaveCount(3);
+ expect(await productsList.locator('li').allTextContents()).toEqual(['K币套餐K币套餐 · ¥9.90','会员套餐月卡会员 · ¥39.90','会员套餐周卡会员 · ¥9.90']);
+ expect(await gridColumns(productsList)).toBe(3);
+ await page.screenshot({path:'/tmp/drama-site-config-summary.png',animations:'disabled',fullPage:true});
+ await page.setViewportSize({width:600,height:1000});expect(await gridColumns(page.locator('.config-info-grid').nth(1))).toBe(1);expect(await gridColumns(productsList)).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(600);
+ await page.screenshot({path:'/tmp/drama-site-config-summary-mobile.png',animations:'disabled',fullPage:true});await page.setViewportSize({width:1440,height:1100});
+ await page.getByRole('button',{name:'编辑配置',exact:true}).click();await page.getByRole('tab',{name:'基础配置',exact:true}).click();const all=page.getByLabel('K币与会员商品排序',{exact:true});await expect(all.locator('[data-product-id]')).toHaveCount(3);await all.locator('[data-product-id="1"] .drag-handle').dragTo(all.locator('[data-product-id="3"]'),{targetPosition:{x:100,y:50}});expect(await page.evaluate(()=>window.summaryState.value.productPages.all.order)).toEqual(['2','3','1']);
+ await page.getByRole('button',{name:'返回查看',exact:true}).click();await expect(page.locator('.config-summary section')).toHaveCount(6);await expect(page.getByText('K币套餐 1 个 · 会员套餐 2 个',{exact:true})).toBeVisible();await expect(page.locator('.config-summary')).not.toContainText('商品页面配置');
+ await page.evaluate(()=>{window.summaryState.value.productIds=[];window.summaryState.value.productPages={all:{order:[],defaultProductId:null},member:{order:[],defaultProductId:null}}});await expect(page.getByText('本站尚未选择销售商品，用户端没有可购买商品。',{exact:true})).toBeVisible();await expect(page.getByRole('list',{name:'销售商品明细'})).toHaveCount(0);expect(errors).toEqual([]);console.log('PASS: 查看摘要固定六组纵向分区、分割线、桌面三列/窄屏单列、商品明细与计数、不显示停用及内部字段、默认奖励、编辑拖拽后查看保持摘要、空商品提示、无浏览器异常');
+}finally{await browser?.close();await unlink(fixture).catch(()=>{});}

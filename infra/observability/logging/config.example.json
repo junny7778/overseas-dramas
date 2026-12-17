@@ -1,0 +1,10 @@
+{
+  "region": "ap-guangzhou",
+  "name": "drama-cvm-json",
+  "logsetId": "00000000-0000-0000-0000-000000000001",
+  "topicId": "00000000-0000-0000-0000-000000000002",
+  "machineGroupId": "00000000-0000-0000-0000-000000000003",
+  "normalizedPath": "/var/log/drama-cls/application.jsonl",
+  "camRole": "DramaCLSConfigurationRole",
+  "dedicatedTopic": true
+}

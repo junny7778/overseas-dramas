@@ -1,0 +1,1 @@
+CREATE TABLE phone_alias(phone_hash CHAR(64) PRIMARY KEY,person_id BIGINT NOT NULL,created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3));

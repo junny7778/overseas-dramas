@@ -1,0 +1,12 @@
+ALTER TABLE site_drama ADD COLUMN recommend_enabled TINYINT(1) NOT NULL DEFAULT 1;
+ALTER TABLE published_site_drama ADD COLUMN recommend_enabled TINYINT(1) NOT NULL DEFAULT 1;
+UPDATE site_drama sd JOIN home_config h ON h.site_id=sd.site_id AND h.drama_id=sd.drama_id SET sd.recommend_enabled=0 WHERE h.rank_action='exclude' AND h.status='active';
+UPDATE published_site_drama sd JOIN published_home_config h ON h.site_id=sd.site_id AND h.drama_id=sd.drama_id SET sd.recommend_enabled=0 WHERE h.rank_action='exclude' AND h.status='active';
+DELETE FROM home_config WHERE kind IN ('feed','hot_word') OR rank_action='exclude';
+DELETE FROM published_home_config WHERE kind IN ('feed','hot_word') OR rank_action='exclude';
+DELETE FROM home_config WHERE drama_id IS NULL;
+DELETE FROM published_home_config WHERE drama_id IS NULL;
+ALTER TABLE home_config DROP COLUMN title, DROP COLUMN rank_action, MODIFY drama_id BIGINT NOT NULL;
+ALTER TABLE published_home_config DROP COLUMN title, DROP COLUMN rank_action, MODIFY drama_id BIGINT NOT NULL;
+CREATE OR REPLACE SQL SECURITY DEFINER VIEW v_analytics_published_site_drama AS SELECT drama_id,site_id,status,recommend_enabled FROM published_site_drama;
+UPDATE site SET version=version+1,published_version=IF(status='active',version,published_version);

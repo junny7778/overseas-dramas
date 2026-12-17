@@ -1,0 +1,12 @@
+ALTER TABLE channel ADD COLUMN recommended_product_id BIGINT UNSIGNED NULL;
+ALTER TABLE published_channel ADD COLUMN recommended_product_id BIGINT UNSIGNED NULL;
+SET SESSION group_concat_max_len=16777216;
+START TRANSACTION;
+UPDATE site s SET config=JSON_SET(s.config,'$.productIds',COALESCE((SELECT CAST(CONCAT('[',GROUP_CONCAT(JSON_QUOTE(CAST(p.id AS CHAR)) ORDER BY p.sort,p.id SEPARATOR ','),']') AS JSON) FROM product p WHERE p.status='active' AND (p.site_id IS NULL OR p.site_id=s.id)),JSON_ARRAY())) WHERE JSON_EXTRACT(s.config,'$.productIds') IS NULL;
+UPDATE site s SET config=JSON_SET(config,'$.productIds',COALESCE((SELECT CAST(CONCAT('[',GROUP_CONCAT(DISTINCT JSON_QUOTE(j.product_id) ORDER BY j.position SEPARATOR ','),']') AS JSON) FROM JSON_TABLE(s.config,'$.productIds[*]' COLUMNS(position FOR ORDINALITY,product_id VARCHAR(20) PATH '$')) j JOIN product p ON p.id=j.product_id WHERE p.site_id IS NULL OR p.site_id=s.id),JSON_ARRAY()));
+UPDATE channel c JOIN site s ON s.id=c.site_id SET c.product_ids=COALESCE((SELECT CAST(CONCAT('[',GROUP_CONCAT(DISTINCT JSON_QUOTE(j.product_id) ORDER BY j.position SEPARATOR ','),']') AS JSON) FROM JSON_TABLE(c.product_ids,'$[*]' COLUMNS(position FOR ORDINALITY,product_id VARCHAR(20) PATH '$')) j WHERE JSON_CONTAINS(JSON_EXTRACT(s.config,'$.productIds'),JSON_QUOTE(j.product_id))),JSON_ARRAY()) WHERE c.product_ids IS NOT NULL;
+UPDATE published_channel c JOIN channel source ON source.id=c.id SET c.product_ids=source.product_ids;
+UPDATE site SET published_config=JSON_SET(published_config,'$.productIds',JSON_EXTRACT(config,'$.productIds')),version=version+1;
+UPDATE site SET published_version=version WHERE status='active';
+UPDATE product SET site_id=NULL;
+COMMIT;

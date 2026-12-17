@@ -1,0 +1,12 @@
+import {chromium,expect} from '@playwright/test';
+import {writeFile,unlink} from 'node:fs/promises';
+import {chromePath} from './runtime.mjs';
+const fixture=new URL('../apps/admin-web/ledger-business-fixture.html',import.meta.url);let browser;
+try{
+await writeFile(fixture,`<html><meta charset="utf-8"><div id="app"></div><script type="module">import {createApp,h,reactive} from 'vue';import ElementPlus from 'element-plus';import 'element-plus/dist/index.css';import LedgerBusinessDetail from '/src/components/LedgerBusinessDetail.vue';import {identity} from '/src/services/authorization';import {operationColumns} from '/src/services/admin-operations';window.columns=operationColumns.ledger;Object.assign(identity,{grants:[{scope:'sites',siteIds:['1'],permissions:['order.read','approval.read']}]});window.identity=identity;const row=reactive({site_id:'1',ref_type:'expiration',ref_id:'SECRET-EXPIRY-ID'});window.row=row;createApp({render:()=>h(LedgerBusinessDetail,{row})}).use(ElementPlus).mount('#app');</script></html>`);
+browser=await chromium.launch({executablePath:chromePath(chromium),headless:true});const page=await browser.newPage();await page.goto('http://127.0.0.1:5174/ledger-business-fixture.html');await expect(page.locator('body')).toContainText('到期自动扣回');await expect(page.locator('body')).not.toContainText('SECRET-EXPIRY-ID');expect(await page.evaluate(()=>window.columns)).not.toContain('ref_id');
+await page.evaluate(()=>Object.assign(window.row,{ref_type:'order',ref_id:'123'}));await page.getByRole('button',{name:'查看订单',exact:true}).click();await expect(page).toHaveURL(/orders\/123\/detail/);
+await page.evaluate(()=>Object.assign(window.row,{ref_type:'refund',ref_id:'456',related_order_id:'123'}));await expect(page.getByRole('button',{name:'查看原订单与退款记录'})).toBeVisible();
+await page.evaluate(()=>Object.assign(window.row,{ref_type:'episode',related_order_id:null,episode_label:'测试短剧 · 第3集'}));await expect(page.locator('body')).toContainText('测试短剧 · 第3集');
+await page.evaluate(()=>Object.assign(window.row,{ref_type:'compensation',ref_id:'789'}));await page.getByRole('button',{name:'查看审批申请'}).click();await expect(page).toHaveURL(/approvals\/789\/detail/);await page.evaluate(()=>window.identity.grants=[]);await expect(page.getByRole('button')).toHaveCount(0);console.log('PASS ledger list excludes ref_id; expiry, order, refund, episode, approval and permission display');
+}finally{await browser?.close();await unlink(fixture).catch(()=>{});}

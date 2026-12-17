@@ -1,0 +1,10 @@
+{
+  "role": "app",
+  "region": "ap-guangzhou",
+  "camRole": "drama-host",
+  "files": [
+    {"name":"runtime.env","sha256":"REPLACE_PLAINTEXT_SHA256","chunks":[{"ciphertextBlob":"REPLACE_KMS_CIPHERTEXT","keyId":"REPLACE_CMK_ID","encryptionContext":{"app":"drama","stage":"production","file":"runtime.env"}}]},
+    {"name":"desired-release.json","sha256":"REPLACE_PLAINTEXT_SHA256","chunks":[{"ciphertextBlob":"REPLACE_KMS_CIPHERTEXT","encryptionContext":{"app":"drama","stage":"production","file":"desired-release.json"}}]},
+    {"name":"clb.json","sha256":"REPLACE_PLAINTEXT_SHA256","chunks":[{"ciphertextBlob":"REPLACE_KMS_CIPHERTEXT","encryptionContext":{"app":"drama","stage":"production","file":"clb.json"}}]}
+  ]
+}

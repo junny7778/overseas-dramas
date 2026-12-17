@@ -1,0 +1,4 @@
+import{existsSync}from'node:fs';
+export function qaURL(value){for(const [prefix,key]of [['http://127.0.0.1:3000','QA_BASE_URL'],['http://127.0.0.1:5174','QA_ADMIN_URL'],['http://127.0.0.1:5175','QA_MINIAPP_URL']])if(value.startsWith(prefix))return(process.env[key]||prefix).replace(/\/$/,'')+value.slice(prefix.length);return value}
+export function chromePath(chromium){const local='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';return process.env.QA_CHROME_PATH||(existsSync(local)?local:chromium.executablePath())}
+export function qaEnvironment(example){const merged={...example,...process.env};return{...merged,MYSQL_URL:process.env.MYSQL_MAINTENANCE_URL??process.env.MYSQL_URL??process.env.DATABASE_URL??example.MYSQL_URL??example.DATABASE_URL,CLICKHOUSE_USERNAME:process.env.CLICKHOUSE_USERNAME??process.env.CLICKHOUSE_USER??example.CLICKHOUSE_USERNAME??example.CLICKHOUSE_USER}}

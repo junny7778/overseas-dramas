@@ -1,0 +1,32 @@
+import {chromium,expect} from '@playwright/test';
+import mysql from 'mysql2/promise';
+import {randomBytes} from 'node:crypto';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {qaURL,chromePath} from './runtime.mjs';
+const browser=await chromium.launch({executablePath:chromePath(chromium),headless:true}),page=await browser.newPage({viewport:{width:1600,height:1050},timezoneId:'Asia/Singapore'}),checks=[],errors=[];
+const db=await mysql.createConnection(process.env.SITE_FIELDS_QA_DB_URL||'mysql://root:drama_local_root@127.0.0.1:23306/drama');
+const run='site-fields-'+Date.now(),out='qa/evidence/site-drama-fields';let token='',site;
+page.on('pageerror',error=>errors.push(error.message));
+async function api(path,body){const response=await page.request.fetch(qaURL('http://127.0.0.1:3000/admin/v1'+path),{method:body===undefined?'GET':'POST',headers:token?{Authorization:'Bearer '+token}:{},...(body===undefined?{}:{data:body})});if(!response.ok())throw Error(path+' '+response.status()+' '+await response.text());return response.json();}
+const uid=()=>String(BigInt('0x'+randomBytes(7).toString('hex'))),workspace=()=>page.locator('.site-workspace');
+const field=label=>workspace().locator('.site-fields .el-form-item').filter({has:page.locator('.el-form-item__label',{hasText:new RegExp('^'+label+'$')})});
+const latest=()=>api(`/sites/${site.id}/workspace`);
+async function editFirst(){await workspace().getByRole('button',{name:'编辑站点',exact:true}).click();await workspace().getByRole('button',{name:'修改',exact:true}).first().click();await expect(field('本站展示开始时间')).toBeVisible();}
+async function saveRow(){await workspace().getByRole('button',{name:'应用到本次编辑',exact:true}).click();const saved=page.waitForResponse(response=>response.url().endsWith(`/sites/${site.id}/workspace`)&&response.request().method()==='POST');await workspace().getByRole('button',{name:'保存修改',exact:true}).click();const response=await saved;expect(response.status(),await response.text()).toBe(200);const body=response.request().postDataJSON();expect(body.changes.every(change=>!('global_unit_price_coin' in change.values))).toBe(true);await expect(workspace().getByRole('button',{name:'编辑站点',exact:true})).toBeVisible();}
+try{
+ ({token}=await api('/auth/login',{username:'admin',password:process.env.QA_ADMIN_PASSWORD||'ChangeMe-local-only-2026'}));const agents=await api('/resources/agents'),dramas=(await api('/resources/dramas')).items.slice(0,2);expect(dramas.length).toBe(2);
+ site=await api('/resources/sites',{agent_id:String(agents.items.find(row=>row.status==='active').id),domain:run+'.localhost',appid:'wx-'+run,brand_name:run,logo_url:'',config:{}});
+ const role=await api('/rbac/roles',{name:run,permissions:['site.read','site.update','site.config.read','site.config.edit','site.drama.read','site.drama.write','site.drama.price.request','catalog.read']});const initial='Initial-'+run,password='Changed-'+run;await api('/rbac/accounts',{username:run,password:initial,bindings:[{roleId:role.id,scope:'platform',siteIds:[]},{roleId:role.id,scope:'sites',siteIds:[site.id]}]});
+ const first=uid(),second=uid();for(const [id,index,price] of [[first,0,null],[second,1,0]])await db.query('INSERT INTO site_drama(id,site_id,drama_id,status,weight,price_override) VALUES(?,?,?,\'active\',?,?)',[id,site.id,dramas[index].id,index,price]);
+ ({token}=await api('/auth/login',{username:run,password:initial}));await api('/auth/change-password',{currentPassword:initial,newPassword:password});({token}=await api('/auth/login',{username:run,password}));await page.addInitScript(token=>sessionStorage.setItem('drama-admin-token',token),token);await page.goto(qaURL(`http://127.0.0.1:5174/#/sites/${site.id}/dramas`));
+ await expect(workspace().getByRole('columnheader',{name:'本站展示开始时间',exact:true})).toBeVisible();await expect(workspace().getByRole('columnheader',{name:'本站展示结束时间',exact:true})).toBeVisible();
+ const inherited=workspace().locator('.el-table__body .el-table__row').filter({hasText:dramas[0].title}),zero=workspace().locator('.el-table__body .el-table__row').filter({hasText:dramas[1].title});
+ await expect(inherited.getByText(`${dramas[0].unit_price_coin} K币／集`,{exact:true})).toBeVisible();await expect(inherited.getByText('沿用全局',{exact:true})).toBeVisible();await expect(zero.getByText('0 K币／集',{exact:true})).toBeVisible();await expect(zero.getByText('本站设置',{exact:true})).toBeVisible();checks.push('继承价格与本站独立0价格均显示实际数值和来源');
+ await expect(inherited.getByText('不限开始时间',{exact:true})).toBeVisible();await expect(inherited.getByText('不限结束时间',{exact:true})).toBeVisible();checks.push('时间列名称与未设置提示正确');await mkdir(out,{recursive:true});await page.screenshot({path:out+'/list.png',fullPage:true,animations:'disabled'});
+ // Edit the inherited row by title; its database ID is not assumed to sort first.
+ await workspace().getByRole('button',{name:'编辑站点',exact:true}).click();await workspace().locator('.el-table__body .el-table__row').filter({hasText:dramas[0].title}).getByRole('button',{name:'修改',exact:true}).click();
+ for(const [label,value] of [['本站展示开始时间','2031-01-02 10:00:00'],['本站展示结束时间','2031-01-03 10:00:00']]){const input=field(label).locator('input');await input.fill(value);await input.press('Enter');}
+ await saveRow();const row=(await latest()).current.site_drama.find(row=>String(row.id)===first);expect(new Date(row.starts_at).toISOString()).toBe('2031-01-02T02:00:00.000Z');expect(new Date(row.ends_at).toISOString()).toBe('2031-01-03T02:00:00.000Z');expect(row.price_override).toBe(null);checks.push('填写并保存展示时间，保持全局价格继承');
+ await workspace().getByRole('button',{name:'编辑站点',exact:true}).click();await workspace().locator('.el-table__body .el-table__row').filter({hasText:dramas[0].title}).getByRole('button',{name:'修改',exact:true}).click();for(const label of ['本站展示开始时间','本站展示结束时间']){const input=field(label).locator('input');await input.fill('');await input.press('Enter');}await saveRow();const cleared=(await latest()).current.site_drama.find(row=>String(row.id)===first);expect(cleared.starts_at).toBe(null);expect(cleared.ends_at).toBe(null);checks.push('清空并保存恢复不限时间，展示用价格未写入覆盖字段');
+ expect(errors).toEqual([]);await writeFile(out+'/results.json',JSON.stringify({siteId:site.id,checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
+}catch(error){await mkdir(out,{recursive:true});await page.screenshot({path:out+'/failure.png',fullPage:true,animations:'disabled'});throw error;}finally{await browser.close();await db.end();}

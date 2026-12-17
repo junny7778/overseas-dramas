@@ -1,0 +1,1 @@
+ALTER TABLE ticket ADD COLUMN priority VARCHAR(10) NOT NULL DEFAULT 'normal', ADD COLUMN assignee_id BIGINT NULL, ADD CONSTRAINT chk_ticket_priority CHECK(priority IN ('normal','high','urgent')), ADD INDEX idx_ticket_priority(site_id,priority,created_at,id), ADD INDEX idx_ticket_assignee(site_id,assignee_id,created_at,id);

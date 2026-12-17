@@ -1,0 +1,9 @@
+module.exports={
+ forbidden:[
+  {name:'applications-communicate-over-http',severity:'error',from:{path:'^apps/([^/]+)/'},to:{path:'^apps/(?!$1/)'}},
+  {name:'no-circular',severity:'error',from:{},to:{circular:true,dependencyTypesNot:['type-only']}},
+  {name:'contracts-do-not-depend-on-applications',severity:'error',from:{path:'^packages/'},to:{path:'^apps/'}},
+  {name:'module-public-interfaces',severity:'error',from:{path:'^apps/server/src/modules/([^/]+)/'},to:{path:'^apps/server/src/modules/(?!$1/)[^/]+/(?!index\\.ts$|contract\\.ts$)'}}
+ ],
+ options:{doNotFollow:{path:'node_modules'},exclude:{path:'node_modules|dist|static'},tsPreCompilationDeps:true,tsConfig:{fileName:'tsconfig.boundaries.json'}}
+};

@@ -1,0 +1,8 @@
+[Unit]
+Description=Collect Tencent cloud monitor metrics
+After=network-online.target
+[Service]
+Type=oneshot
+User=root
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/drama/infra/observability/cloud-metrics.py /etc/drama/cloud-monitor.json

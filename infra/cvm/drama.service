@@ -1,0 +1,14 @@
+[Unit]
+Description=Drama CVM committed digest and interrupted release recovery
+Requires=docker.service
+After=network-online.target docker.service
+Wants=network-online.target
+ConditionPathExists=/var/lib/drama/current.json
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=root
+ExecStart=/opt/drama-cvm/boot.sh
+TimeoutStartSec=900
+[Install]
+WantedBy=multi-user.target

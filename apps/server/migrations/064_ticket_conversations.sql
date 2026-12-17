@@ -1,0 +1,4 @@
+ALTER TABLE ticket ADD COLUMN version INT NOT NULL DEFAULT 1, ADD COLUMN request_key VARCHAR(36) NULL, ADD COLUMN user_read_token VARCHAR(64) NULL, ADD UNIQUE KEY ticket_request(person_id,site_id,request_key);
+UPDATE ticket SET status='resolved' WHERE status='closed';
+CREATE TABLE ticket_message(id BIGINT PRIMARY KEY,ticket_id BIGINT NOT NULL,author VARCHAR(12) NOT NULL,actor_id BIGINT NOT NULL,text TEXT NOT NULL,image_urls JSON NOT NULL,request_key VARCHAR(36) NOT NULL,request_fingerprint VARCHAR(64) NOT NULL,created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),UNIQUE KEY ticket_message_request(ticket_id,author,actor_id,request_key),KEY ticket_message_thread(ticket_id,created_at,id));
+ALTER TABLE approval ADD COLUMN ticket_id BIGINT NULL,ADD COLUMN updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),ADD KEY approval_ticket(ticket_id);

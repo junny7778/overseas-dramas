@@ -1,0 +1,32 @@
+{
+  "name": "@drama/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "migrate": "tsx src/migrate.ts",
+    "seed": "tsx src/seed.ts",
+    "test": "tsx --test --test-concurrency=1 test/*.test.ts",
+    "provision:domains": "tsx src/provision-domains.ts"
+  },
+  "dependencies": {
+    "@clickhouse/client": "1.24.1",
+    "@drama/contracts": "workspace:*",
+    "@fastify/cors": "11.3.1",
+    "@fastify/helmet": "13.2.0",
+    "fastify": "5.12.7",
+    "ipaddr.js": "2.5.0",
+    "mysql2": "3.24.6",
+    "redis": "6.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

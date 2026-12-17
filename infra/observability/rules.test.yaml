@@ -1,0 +1,31 @@
+rule_files: [../alerts.yaml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: drama_payment_callback_failures_total
+        values: 0+1x10
+      - series: drama_video_first_frames_total{outcome="failure"}
+        values: 0+4x10
+      - series: drama_video_first_frames_total{outcome="success"}
+        values: 0+96x10
+      - series: drama_cdn_hour_bytes{instance="cdn"}
+        values: 300x10
+      - series: drama_cdn_7day_same_hour_mean_bytes{instance="cdn"}
+        values: 100x10
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PaymentCallbackFailure
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: '支付回调出现失败，请按request_id核查'}
+      - eval_time: 10m
+        alertname: FirstFrameFailureHigh
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: '10分钟首帧失败率超过3%'}
+      - eval_time: 10m
+        alertname: CdnTrafficSpike
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: cdn}
+            exp_annotations: {summary: 'CDN小时流量超过7日同时段均值2倍'}

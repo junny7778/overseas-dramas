@@ -1,0 +1,1 @@
+{"AutoScalingGroupId":"asg-REPLACE","LifecycleHookName":"drama-terminate-drain","LifecycleTransition":"INSTANCE_TERMINATING","HeartbeatTimeout":900,"DefaultResult":"ABANDON","NotificationTarget":{"TargetType":"TDMQ_QUEUE","QueueName":"REPLACE_LIFECYCLE_QUEUE"}}

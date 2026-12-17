@@ -1,0 +1,74 @@
+groups:
+  - name: drama-platform
+    rules:
+      - alert: ApiHighErrorRate
+        expr: sum(rate(drama_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(drama_http_requests_total[5m])), 1) > 0.01
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: '业务接口5xx错误率超过1%'}
+      - alert: ApiLatencyHigh
+        expr: histogram_quantile(0.99, sum by (le) (rate(drama_http_duration_seconds_bucket[5m]))) > 0.5
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: '业务接口P99延迟超过500ms'}
+      - alert: PaymentCreditDelayed
+        expr: drama_orders_paid_uncredited_over_5m > 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: '存在已支付超过5分钟未到账订单'}
+      - alert: OutboxBacklog
+        expr: drama_jobs_pending > 100
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: '异步补偿任务持续积压'}
+      - alert: PaymentCallbackFailure
+        expr: sum(increase(drama_payment_callback_failures_total[5m])) > 0
+        labels: {severity: critical}
+        annotations: {summary: '支付回调出现失败，请按request_id核查'}
+      - alert: FirstFrameFailureHigh
+        expr: sum(rate(drama_video_first_frames_total{outcome="failure"}[10m])) / clamp_min(sum(rate(drama_video_first_frames_total[10m])), 0.000001) > 0.03
+        labels: {severity: critical}
+        annotations: {summary: '10分钟首帧失败率超过3%'}
+      - alert: CdnTrafficSpike
+        expr: drama_cdn_hour_bytes > 2 * drama_cdn_7day_same_hour_mean_bytes
+        labels: {severity: warning}
+        annotations: {summary: 'CDN小时流量超过7日同时段均值2倍'}
+      - alert: MysqlCpuHigh
+        expr: drama_cloud_mysql_cpu_percent > 70
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'MySQL CPU超过70%'}
+      - alert: MysqlConnectionsHigh
+        expr: drama_cloud_mysql_connections_percent > 80
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'MySQL连接数超过80%'}
+      - alert: MysqlSlowQueriesSpike
+        expr: drama_cloud_mysql_slow_queries > 2 * clamp_min(drama_cloud_mysql_slow_queries_baseline, 1)
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'MySQL慢查询超过基线2倍'}
+      - alert: RedisCpuHigh
+        expr: drama_cloud_redis_cpu_percent > 70
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'Redis CPU超过70%'}
+      - alert: RedisConnectionsHigh
+        expr: drama_cloud_redis_connections_percent > 80
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'Redis连接数超过80%'}
+      - alert: CloudMetricsStale
+        expr: time() - drama_cloud_metrics_collected_at_seconds > 600
+        labels: {severity: critical}
+        annotations: {summary: '云资源指标采集超过10分钟未刷新'}
+      - alert: CloudMetricsMissing
+        expr: absent(drama_cloud_metrics_collected_at_seconds)
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: '云资源采集未配置或尚未成功'}
+      - alert: AppMetricsUnavailable
+        expr: up{job="drama-app"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: '应用metrics不可达'}

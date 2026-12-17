@@ -1,0 +1,1 @@
+{"role":"app","region":"ap-guangzhou","camRole":"drama-config-maintainer","hostCamRole":"drama-host","keyId":"REPLACE_CMK_ID","encryptionContext":{"app":"drama","stage":"production"},"files":{"runtime.env":"/etc/drama/plaintext/runtime.env","desired-release.json":"/etc/drama/plaintext/desired-release.json","clb.json":"/etc/drama/plaintext/clb.json"}}

@@ -1,0 +1,16 @@
+SET @agreement_ddl=IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='agreement' AND column_name='retired_at')=0,'ALTER TABLE agreement ADD COLUMN retired_at DATETIME(3) NULL','SELECT 1');
+PREPARE agreement_stmt FROM @agreement_ddl;
+EXECUTE agreement_stmt;
+DEALLOCATE PREPARE agreement_stmt;
+UPDATE agreement SET status='inactive',retired_at=CURRENT_TIMESTAMP(3) WHERE kind='minor' AND retired_at IS NULL;
+UPDATE agreement a JOIN (SELECT id FROM (SELECT id,ROW_NUMBER() OVER (PARTITION BY COALESCE(site_id,0),kind ORDER BY (status='active') DESC,created_at DESC,id DESC) AS rn FROM agreement WHERE retired_at IS NULL) ranked WHERE rn>1) old ON old.id=a.id SET a.status='inactive',a.retired_at=CURRENT_TIMESTAMP(3);
+SET @agreement_ddl=IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='agreement' AND column_name='current_scope')=0,'ALTER TABLE agreement ADD COLUMN current_scope BIGINT GENERATED ALWAYS AS (IF(retired_at IS NULL,COALESCE(site_id,0),NULL)) STORED','SELECT 1');
+PREPARE agreement_stmt FROM @agreement_ddl;
+EXECUTE agreement_stmt;
+DEALLOCATE PREPARE agreement_stmt;
+SET @agreement_ddl=IF((SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='agreement' AND index_name='uq_agreement_current')=0,'ALTER TABLE agreement ADD UNIQUE KEY uq_agreement_current(current_scope,kind)','SELECT 1');
+PREPARE agreement_stmt FROM @agreement_ddl;
+EXECUTE agreement_stmt;
+DEALLOCATE PREPARE agreement_stmt;
+ALTER TABLE agreement ALTER COLUMN version_name SET DEFAULT 'current', ALTER COLUMN is_major SET DEFAULT FALSE;
+UPDATE site SET config=JSON_REMOVE(config,'$.requirePaymentConfirmation','$.requireGuardianConfirmation','$.dailySpendLimitFen','$.monthlySpendLimitFen'),published_config=JSON_REMOVE(published_config,'$.requirePaymentConfirmation','$.requireGuardianConfirmation','$.dailySpendLimitFen','$.monthlySpendLimitFen');

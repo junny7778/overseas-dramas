@@ -1,0 +1,1 @@
+ALTER TABLE agent ADD COLUMN agent_number BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, ADD UNIQUE KEY uq_agent_number(agent_number);

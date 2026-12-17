@@ -1,0 +1,1 @@
+ALTER TABLE person ALTER COLUMN auto_unlock SET DEFAULT TRUE;

@@ -1,0 +1,1 @@
+ALTER TABLE attribution ADD COLUMN click_id VARCHAR(512) NULL, ADD COLUMN current_click_id VARCHAR(512) NULL;

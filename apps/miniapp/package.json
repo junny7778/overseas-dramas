@@ -1,0 +1,35 @@
+{
+  "name": "@drama/miniapp",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "uni --host 127.0.0.1",
+    "build": "uni build",
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "typecheck": "vue-tsc --noEmit",
+    "check:package": "node scripts/check-package-size.mjs",
+    "check:api-contracts": "node scripts/check-api-callers.mjs",
+    "test": "tsx --test scripts/*.test.ts"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5020420260813003",
+    "@dcloudio/uni-app-plus": "3.0.0-5020420260813003",
+    "@dcloudio/uni-components": "3.0.0-5020420260813003",
+    "@dcloudio/uni-h5": "3.0.0-5020420260813003",
+    "@dcloudio/uni-mp-weixin": "3.0.0-5020420260813003",
+    "@drama/contracts": "workspace:*",
+    "vue": "3.4.21",
+    "vue-i18n": "9.14.5",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "3.4.31",
+    "@dcloudio/vite-plugin-uni": "3.0.0-5020420260813003",
+    "@dcloudio/uni-cli-shared": "3.0.0-5020420260813003",
+    "@vue/runtime-core": "3.4.21",
+    "typescript": "5.9.3",
+    "vite": "5.2.8",
+    "vue-tsc": "2.2.12",
+    "@vueuse/core": "10.11.1"
+  }
+}

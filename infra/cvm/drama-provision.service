@@ -1,0 +1,13 @@
+[Unit]
+Description=Refresh CAM/KMS validated drama configuration
+After=network-online.target
+ConditionPathExists=/etc/drama/provision.json
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -B /opt/drama-cvm/provision.py --config /etc/drama/provision.json --output-dir /etc/drama/provisioned
+TimeoutStartSec=600
+NoNewPrivileges=true
+PrivateTmp=true

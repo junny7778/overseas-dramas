@@ -1,0 +1,15 @@
+import {chromium,expect} from '@playwright/test';import {writeFile,unlink} from 'node:fs/promises';import {chromePath} from './runtime.mjs';
+const fixture=new URL('../apps/admin-web/merchant-summary-fixture.html',import.meta.url);let browser;
+try{
+ await writeFile(fixture,`<html><meta charset="utf-8"><div class="main-panel"><div id="app" class="page-body"></div></div><script type="module">import {createApp} from 'vue';import ElementPlus from 'element-plus';import 'element-plus/dist/index.css';import '/src/style.css';import MerchantPanel from '/src/MerchantPanel.vue';import {identity} from '/src/services/authorization';identity.grants=[{permissions:['merchant.read','merchant.write'],scope:'platform',siteIds:[]}];createApp(MerchantPanel).use(ElementPlus).mount('#app');</script></html>`);
+ browser=await chromium.launch({executablePath:chromePath(chromium),headless:true});const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];let writes=0;let unlimited=false;page.on('pageerror',e=>errors.push(e.message));
+ const merchant={id:'101',name:'测试收款商户',provider:'development',status:'active',daily_limit_fen:100000,merchant_no:'M101',remark:'原备注',version:1};
+ await page.route('**/admin/v1/**',async route=>{if(route.request().method()!=='GET')writes++;await route.fulfill({json:route.request().url().includes('/summary')?{paidFen:9790,reservedFen:2000,remainingFen:unlimited?null:88210,refundedFen:6000,issue:null}:{items:[merchant],nextCursor:null}});});
+ await page.goto('http://127.0.0.1:5174/merchant-summary-fixture.html#/merchants?q=test');
+ await page.getByRole('button',{name:'查看',exact:true}).click();await expect(page.locator('.merchant-info')).toBeVisible();
+ const summary=page.locator('.merchant-summary');await expect(page.getByRole('heading',{name:'今日收款与额度',exact:true})).toBeVisible();await expect(summary.locator(':scope > div')).toHaveCount(3);await expect(summary).toContainText('已收款');await expect(summary).toContainText('¥97.90');await expect(summary).toContainText('待付款占用');await expect(summary).toContainText('¥20.00');await expect(summary).toContainText('剩余额度');await expect(summary).toContainText('¥882.10');
+ await expect(page.getByText('已退款：¥60.00',{exact:true})).toBeVisible();await expect(page.getByText('金额明细',{exact:true})).toHaveCount(0);await expect(page.getByText('统计范围：北京时间今日创建的订单。已收款包含已退款金额，退款不恢复额度。',{exact:true})).toBeVisible();expect(await summary.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(3);
+ await page.setViewportSize({width:600,height:900});expect(await summary.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
+ unlimited=true;merchant.daily_limit_fen=null;await page.reload();await expect(summary).toContainText('无限额');await expect(page.locator('.merchant-info')).toContainText('无限额');await expect(page.getByText('请配置每日收款上限',{exact:true})).toHaveCount(0);
+ expect(writes).toBe(0);expect(errors).toEqual([]);console.log('PASS: 三项金额直接展示、退款辅助信息、统计与额度口径、无折叠、未设置上限、窄屏单列布局');
+}finally{await browser?.close();await unlink(fixture).catch(()=>{});}

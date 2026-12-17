@@ -1,0 +1,11 @@
+[Unit]
+Description=Persist Alertmanager notifications locally
+After=network.target
+[Service]
+User=root
+Environment=OBS_ALERT_JOURNAL=/var/lib/drama/alerts/notifications.ndjson
+ExecStart=/usr/bin/node /opt/drama/infra/observability/webhook.mjs
+Restart=on-failure
+UMask=0077
+[Install]
+WantedBy=multi-user.target

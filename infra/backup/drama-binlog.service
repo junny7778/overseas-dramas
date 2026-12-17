@@ -1,0 +1,10 @@
+[Unit]
+Description=Archive rotated binary logs
+After=docker.service
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+EnvironmentFile=/etc/drama/backup.env
+WorkingDirectory=/opt/drama
+ExecStart=/usr/bin/node /opt/drama/infra/backup/backup.mjs archive

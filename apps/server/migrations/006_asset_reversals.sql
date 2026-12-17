@@ -1,0 +1,1 @@
+CREATE TABLE coin_consumption_reversal(id BIGINT PRIMARY KEY,person_id BIGINT NOT NULL,ledger_id BIGINT NOT NULL,lot_id BIGINT NOT NULL,amount INT NOT NULL,source_type VARCHAR(40) NOT NULL,source_id VARCHAR(100) NOT NULL,created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),UNIQUE(ledger_id,lot_id,source_type,source_id),INDEX(person_id,lot_id));

@@ -1,0 +1,5 @@
+{
+  "sourcePaths": ["/var/lib/docker/containers/REPLACE_WITH_DRAMA_CONTAINER_ID/REPLACE_WITH_DRAMA_CONTAINER_ID-json.log*"],
+  "output": "/var/log/drama-cls/application.jsonl",
+  "checkpoint": "/var/lib/drama-cls/offsets.json"
+}

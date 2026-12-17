@@ -1,0 +1,9 @@
+import {chromium,expect} from '@playwright/test';import {readFile,writeFile} from 'node:fs/promises';import {chromePath} from './runtime.mjs';import {fixtureProxy} from './browser-proxy.mjs';
+const fixture=JSON.parse(await readFile('qa/evidence/product-sales/api.json','utf8')),proxy=await fixtureProxy({host:fixture.run+'.localhost',appId:'wx-'+fixture.run}),browser=await chromium.launch({executablePath:chromePath(chromium),headless:true}),page=await browser.newPage({viewport:{width:390,height:844}}),checks=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
+try{
+ await page.goto(proxy.origin+'/#/pkg-account/vip/index');await expect(page.locator('.plan-name')).toHaveText(fixture.run+' 会员');await expect(page.locator('.plan-tag')).toHaveText('推荐');await expect(page.locator('.plan.selected')).toHaveCount(1);checks.push('会员页展示非30天套餐、推荐标记和默认选中');
+ await page.goto(proxy.origin+'/#/pkg-account/recharge/index');await expect(page.locator('.plan-name')).toHaveText(fixture.run+' B');await expect(page.locator('.plan .money')).toContainText('9');checks.push('充值页只展示站点选择的K币商品并使用最新价格');
+ await page.goto(proxy.origin+'/#/pkg-player/player/index?dramaId=1001&episodeId=1102');
+ await expect(page.locator('.pay-info')).toBeVisible({timeout:15000});await expect(page.locator('.member-option')).toContainText('3天');await expect(page.locator('.member-option.selected')).toHaveCount(1);await expect(page.locator('.coin-option')).toHaveCount(1);checks.push('支付弹层展示全部可售会员类型，并使用站点推荐');
+ expect(errors).toEqual([]);await page.screenshot({path:'qa/evidence/product-sales/miniapp.png'});await writeFile('qa/evidence/product-sales/miniapp.json',JSON.stringify({checks,errors},null,2));console.log({checks,errors});
+}catch(e){await page.screenshot({path:'/tmp/product-sales-mini-error.png'});throw e;}finally{await browser.close();await proxy.close();}

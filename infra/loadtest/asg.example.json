@@ -1,0 +1,1 @@
+{"region":"ap-guangzhou","camRole":"REPLACE_CAM_READONLY_ROLE","groupId":"asg-REPLACE","loadBalancerId":"lb-REPLACE","maxSeconds":180,"pollSeconds":5,"targets":[{"listenerId":"lbl-REPLACE","locationId":"loc-REPLACEAPI","port":8080},{"listenerId":"lbl-REPLACE","locationId":"loc-REPLACEINGEST","port":8081}]}

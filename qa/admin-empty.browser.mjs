@@ -1,0 +1,1 @@
+import{spawn}from'node:child_process';const child=spawn(process.execPath,['--import','tsx','qa/admin-empty-check.ts'],{stdio:'inherit',env:process.env});const code=await new Promise((ok,no)=>{child.on('error',no);child.on('exit',ok)});if(code!==0)process.exitCode=1;

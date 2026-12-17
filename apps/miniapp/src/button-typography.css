@@ -1,0 +1,11 @@
+/* Explicit action roles override legacy page typography without changing card content. */
+.action-main{font-size:16px!important;font-weight:500!important;line-height:24px!important}
+.action-secondary,.action-entry{font-size:14px!important;font-weight:500!important;line-height:20px!important}
+.action-text,.action-filter,.action-playback,.action-nav,.action-consent{font-size:12px!important;font-weight:400!important;line-height:20px!important}
+.action-compact{font-size:12px!important;font-weight:500!important;line-height:20px!important}
+.action-filter.active,.action-nav.active{font-weight:500!important}
+.tabs .tab-label{font-size:12px;font-weight:inherit;line-height:20px}
+.consent{font-size:12px!important;font-weight:400!important;line-height:20px!important;--consent-control-size:20px!important}
+.consent button,.consent uni-button{font-size:12px!important;font-weight:400!important;line-height:20px!important}
+.watch,.gold-pill,.search-action,.welfare-float>text,.continue-float>text{font-size:12px!important;font-weight:500!important;line-height:20px!important}
+.player-side text,.feed-side text{font-size:12px!important;font-weight:400!important;line-height:20px!important}

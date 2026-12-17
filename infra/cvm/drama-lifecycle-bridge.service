@@ -1,0 +1,16 @@
+[Unit]
+Description=Receive ASG notifications and dispatch verified host lifecycle commands
+After=network-online.target
+ConditionPathExists=/etc/drama/bridge.json
+[Service]
+Type=simple
+User=root
+UMask=0077
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -B /opt/drama-cvm/notification-bridge.py --config /etc/drama/bridge.json --state-dir /var/lib/drama/bridge
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

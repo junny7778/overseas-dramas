@@ -1,0 +1,124 @@
+{
+  "region": "ap-guangzhou",
+  "camRole": "REPLACE_CAM_MONITOR_ROLE",
+  "output": "/var/lib/drama/textfile/cloud.prom",
+  "series": [
+    {
+      "name": "drama_cloud_mysql_cpu_percent",
+      "instance": "mysql-main",
+      "namespace": "QCE/CDB",
+      "metric": "CPUUseRate",
+      "dimensions": [
+        {
+          "Name": "InstanceId",
+          "Value": "REPLACE_MYSQL_ID"
+        }
+      ],
+      "period": 60
+    },
+    {
+      "name": "drama_cloud_mysql_connections_percent",
+      "instance": "mysql-main",
+      "namespace": "QCE/CDB",
+      "metric": "ConnectionUseRate",
+      "dimensions": [
+        {
+          "Name": "InstanceId",
+          "Value": "REPLACE_MYSQL_ID"
+        }
+      ],
+      "period": 60
+    },
+    {
+      "name": "drama_cloud_mysql_slow_queries",
+      "instance": "mysql-main",
+      "namespace": "QCE/CDB",
+      "metric": "SlowQueries",
+      "dimensions": [
+        {
+          "Name": "InstanceId",
+          "Value": "REPLACE_MYSQL_ID"
+        }
+      ],
+      "period": 60
+    },
+    {
+      "name": "drama_cloud_mysql_slow_queries_baseline",
+      "instance": "mysql-main",
+      "namespace": "QCE/CDB",
+      "metric": "SlowQueries",
+      "dimensions": [
+        {
+          "Name": "InstanceId",
+          "Value": "REPLACE_MYSQL_ID"
+        }
+      ],
+      "period": 3600,
+      "mode": "same_hour_7days"
+    },
+    {
+      "name": "drama_cloud_redis_cpu_percent",
+      "instance": "redis-main",
+      "namespace": "QCE/REDIS_MEM",
+      "metric": "CpuUtil",
+      "dimensions": [
+        {
+          "Name": "instanceid",
+          "Value": "REPLACE_REDIS_ID"
+        }
+      ],
+      "period": 60
+    },
+    {
+      "name": "drama_cloud_redis_connections_percent",
+      "instance": "redis-main",
+      "namespace": "QCE/REDIS_MEM",
+      "metric": "ConnectionsUtil",
+      "dimensions": [
+        {
+          "Name": "instanceid",
+          "Value": "REPLACE_REDIS_ID"
+        }
+      ],
+      "period": 60
+    },
+    {
+      "name": "drama_cdn_hour_bytes",
+      "instance": "cdn-main",
+      "namespace": "QCE/CDN",
+      "metric": "CdnFlux",
+      "dimensions": [
+        {
+          "Name": "domain",
+          "Value": "REPLACE_CDN_DOMAIN"
+        },
+        {
+          "Name": "projectId",
+          "Value": "REPLACE_PROJECT_ID"
+        }
+      ],
+      "period": 3600,
+      "mode": "completed_hour",
+      "scale": 1048576
+    },
+    {
+      "name": "drama_cdn_7day_same_hour_mean_bytes",
+      "instance": "cdn-main",
+      "namespace": "QCE/CDN",
+      "metric": "CdnFlux",
+      "dimensions": [
+        {
+          "Name": "domain",
+          "Value": "REPLACE_CDN_DOMAIN"
+        },
+        {
+          "Name": "projectId",
+          "Value": "REPLACE_PROJECT_ID"
+        }
+      ],
+      "period": 3600,
+      "mode": "same_hour_7days",
+      "scale": 1048576
+    }
+  ]
+}

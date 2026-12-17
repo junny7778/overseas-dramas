@@ -1,0 +1,1 @@
+{"region":"ap-guangzhou","camRole":"drama-lifecycle-controller","autoScalingGroupId":"asg-REPLACE","hookIds":["ash-REPLACE_LAUNCH","ash-REPLACE_TERMINATE"],"queueEndpoint":"https://cmq-gz.publicREPLACE.tencenttdmq.com","queueName":"drama-lifecycle","commandTimeout":840}

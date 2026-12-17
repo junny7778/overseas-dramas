@@ -1,0 +1,26 @@
+// Generated from openapi/core.json. Run pnpm contracts:generate.
+import type {operations} from './openapi.js';
+import type {Transport,TransportRequest} from '../model.js';
+import {miniappOperations} from '../operations.js';
+export const operationMetadata = __OPERATIONS__ as const;
+export type OperationName=keyof operations;
+type Body<K extends OperationName>=operations[K] extends {requestBody:{content:{'application/json':infer B}}}?{body:B}:{body?:never};
+type Path<K extends OperationName>=operations[K]['parameters'] extends {path:infer P}?{params:P}:{params?:never};
+type Query<K extends OperationName>=NonNullable<operations[K]['parameters']['query']>;
+export type OperationRequest<K extends OperationName>=Body<K>&Path<K>&([Query<K>] extends [never]?{query?:never}:{query?:Query<K>});
+export type OperationResponse<K extends OperationName>=operations[K]['responses'][200]['content']['application/json'];
+type RuntimeInput={body?:unknown;params?:Record<string,string>;query?:Record<string,unknown>};
+export function createMiniappClient(transport:Transport){
+ return{async call<K extends OperationName>(name:K,...args:{} extends OperationRequest<K>?[input?:OperationRequest<K>]:[input:OperationRequest<K>]):Promise<OperationResponse<K>>{
+  const input=(args[0]??{}) as RuntimeInput,descriptor=miniappOperations[name],metadata=operationMetadata[name];
+  const params=descriptor.params?.parse(input.params??{}) as Record<string,string>|undefined;
+  let path:string=metadata.path.replace(/\{(\w+)\}/g,(_match,key:string)=>{const value=params?.[key];if(value===undefined)throw new Error(`Missing path parameter ${key}`);return encodeURIComponent(value)});
+  const query=descriptor.query?.parse(input.query??{}) as Record<string,unknown>|undefined;
+  const pairs=Object.entries(query??{}).filter(([,value])=>value!==undefined).map(([key,value])=>`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);if(pairs.length)path+=`?${pairs.join('&')}`;
+  const body=descriptor.body.parse(input.body);
+  const headers='headers'in metadata?metadata.headers:undefined;
+  const request:TransportRequest={method:metadata.method,path,...(body===undefined?{}:{body}),...(headers?{headers}:{})};
+  const raw=await transport(request);
+  return descriptor.response.parse(raw) as OperationResponse<K>;
+ }};
+}
